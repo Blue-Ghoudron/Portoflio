@@ -118,7 +118,8 @@ with sync_playwright() as p:
     page_line = re.search(r"^    \{id:'test-page'.*$", w.get('index.html', ''), re.M)
     ok(page_line and page_line.group(0) == "    {id:'test-page', group:'Places', name:'Test Page', info:'Somewhere · 01.01.2026', imgs:[\"test-page-8888\"]},", f'new page line: {page_line and page_line.group(0)}')
     lines = w.get('index.html', '').split('\n')
-    ok(page_line and lines[lines.index(page_line.group(0)) - 1].startswith(f"    {{id:'{ids_of['Places'][-2]}'"), 'new page sits after the last Places page')
+    prev = page_line and next((l for l in reversed(lines[:lines.index(page_line.group(0))]) if l.startswith('    {id:')), '')  # a page with tabs spans several lines
+    ok(prev and prev.startswith(f"    {{id:'{ids_of['Places'][-2]}'"), 'new page sits after the last Places page')
     ok(recs.get('test-page-8888', {}).get('alt') == 'Test Page, photo 1', 'new page photo in the archive')
     ok('assets/home/t/test-page-8888.jpg' in w and 'assets/home/test-page-8888.jpg' in w, 'new page photo and menu thumb written')
     saved_sec = re.search(r"^  \{id:'photography'.*?^  \]\},", w.get('index.html', ''), re.M | re.S)
@@ -202,6 +203,30 @@ with sync_playwright() as p:
     ok(pg5.text_content('#errors') == '', 'save after delete + same name: ' + pg5.text_content('#errors'))
     h5 = pg5.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
     ok("{id:'zz-again-2'," in h5 and "{id:'zz-again'," not in h5, 'only the new page is saved')
+
+    # a new tab inside a page that has tabs: it saves as the page's last tab, the other tabs untouched
+    pg6 = pg.context.browser.new_page(); pg6.add_init_script(FAKE_DIR); pg6.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg6.goto(B + 'tools/pages.html'); pg6.wait_for_selector('.tiles li')
+    pg6.click('#new'); pg6.select_option('#nsec', 'photography')
+    host = pg6.eval_on_selector('#nin', 'el => el.options[1]?.value || ""')
+    ok(host, 'a photo page with tabs is offered under "inside page"')
+    if host:
+        pg6.select_option('#nin', host); ok(pg6.is_hidden('#ngrp'), 'a tab asks for no menu group')
+        pg6.fill('#nname', 'Zz Tab'); pg6.fill('#ninfo', 'Night'); pg6.click('#newdlg .go')
+        ok(pg6.input_value('#page') == f'photography|{host}|Zz Tab', f'the new tab opens: {pg6.input_value("#page")}')
+        pg6.set_input_files('#files', files=[{'name': 'IMG_9998.jpg', 'mimeType': 'image/jpeg', 'buffer': open(os.path.join(ROOT, 'assets/home/soualem-9173.jpg'), 'rb').read()}])
+        pg6.wait_for_selector('.tiles li.new')
+        pg6.click('#save'); pg6.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg6.text_content('#errors') == '', 'save a new tab: ' + pg6.text_content('#errors'))
+        h6 = pg6.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+        before = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        w6 = pg6.evaluate('h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }', h6) if h6 else []
+        w0 = pg6.evaluate('h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }', before)
+        cats = lambda w: next(p for s in w for p in s['projects'] if p['id'] == host)['cats'] if w else []
+        c6, c0 = cats(w6), cats(w0)
+        ok(len(c6) == len(c0) + 1 and c6[:-1] == c0, 'the other tabs are untouched')
+        ok(c6 and pg6.evaluate(f"!!__fs.writes['assets/home/t/{c6[-1]['imgs'][0]}.jpg']"), 'the new tab gets its small menu photo')
+        ok(c6 and c6[-1]['name'] == 'Zz Tab' and c6[-1]['info'] == 'Night' and len(c6[-1]['imgs']) == 1 and c6[-1]['imgs'][0].startswith(host + '-'), f'the new tab is saved with its photo: {c6[-1] if c6 else None}')
 
 print('FAILS:', FAILS or 'none')
 sys.exit(1 if FAILS else 0)

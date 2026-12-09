@@ -36,6 +36,7 @@
 <dialog id="newdlg" aria-labelledby="newh"><form method="dialog" id="newform">
   <h2 id="newh">New page</h2>
   <label>section <select id="nsec"></select></label>
+  <label>inside page <select id="nin"></select></label>
   <label>name <input id="nname" required autocomplete="off"></label>
   <label id="ngrp">menu group <input id="ngroup" list="groups" autocomplete="off" placeholder="an existing group, or a new one"><datalist id="groups"></datalist></label>
   <label>line under the title <input id="ninfo" autocomplete="off" placeholder="optional, e.g. Casablanca · 12.04.2026"></label>
@@ -62,6 +63,6 @@
   </div>
   <div class="pv-stage"><button type="button" id="pv-p" aria-label="Previous">←</button><img id="pv-img" alt=""><button type="button" id="pv-n" aria-label="Next">→</button></div>
 </dialog>
-<script type="module" src="pages.js"></script>
+<script type="module" src="pages.js?v=2"></script>
 </body>
 </html>

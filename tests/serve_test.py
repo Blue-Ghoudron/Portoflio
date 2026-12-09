@@ -44,6 +44,7 @@ try:
     SAVE = {'X-Skimart-Save': '1', 'Origin': B.rstrip('/')}
     ok(call('GET', '__can-save') == 204, 'the tools can ask whether saving works')
     ok(call('GET', 'index.html') == 200, 'serves the site')
+    ok(urllib.request.urlopen(B + 'tools/pages-core.js').headers.get('Cache-Control') == 'no-cache', 'files are re-checked, never served stale from the cache')
     ok(call('PUT', 'data/photos.json', headers={'Origin': B.rstrip('/')}) == 403, 'no save header: refused')
     ok(call('PUT', 'data/photos.json', headers={'X-Skimart-Save': '1', 'Origin': 'https://evil.example'}) == 403, 'another site: refused')
     for bad in ['scripts/serve.py', 'assets/home/../x.jpg', 'assets/home/%2e%2e/x.jpg', 'data/taxonomy.json', 'tools/pages.js', 'assets/home/x.png']:

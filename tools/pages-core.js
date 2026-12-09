@@ -127,6 +127,28 @@ export function insertProject(html, sid, {id, group, name, info = '', poster}){
   return lines.join('\n');
 }
 
+/** A new category (tab) at the end of a page that already has some, as Personal project's C-01 … C-04. */
+export function insertCat(html, proj, {name, info = ''}){
+  const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
+  if (at < 0 || !lines[at].includes('cats:[')) throw new Error(`no tabs in ${proj}`);
+  const end = lines.findIndex((l, i) => i > at && l.endsWith(']}]},'));  // the page's last tab closes the page too
+  lines[end] = lines[end].slice(0, -3) + ',';
+  lines.splice(end + 1, 0, `      {name:${q(name)}, info:${q(info)}, imgs:[]}]},`);
+  return lines.join('\n');
+}
+
+/** A page's tabs in the order asked for (one line each, the last one closes the page); names it leaves out keep their place after them. */
+export function orderCats(html, proj, names){
+  const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
+  if (at < 0 || !lines[at].includes('cats:[')) return html;
+  const end = lines.findIndex((l, i) => i > at && l.endsWith(']}]},'));
+  const rank = l => { const r = names.findIndex(n => l.includes(`{name:${q(n)},`)); return r < 0 ? names.length : r; };
+  const tabs = lines.slice(at + 1, end + 1).map(l => l.replace(/\]\}\]\},$/, ']},')).sort((a, b) => rank(a) - rank(b));
+  tabs[tabs.length - 1] = tabs.at(-1).replace(/\]\},$/, ']}]},');
+  lines.splice(at + 1, tabs.length, ...tabs);
+  return lines.join('\n');
+}
+
 /** A section's pages in the menu order asked for: the given ids first, any it leaves out after them as they were.
     A page may span several lines (L'Boulevard's doors, Personal project's categories); the menu groups by first appearance. */
 export function orderProjects(html, sid, ids){

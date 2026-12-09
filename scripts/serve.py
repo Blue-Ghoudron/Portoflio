@@ -22,6 +22,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=ROOT, **k)
 
+    def end_headers(self):  # the browser asks again every time: an old cached pages-core.js left the editor blank
+        self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
     def do_GET(self):
         if urllib.parse.urlsplit(self.path).path == '/__can-save':  # the tools ask before choosing how to save
             self.send_response(204); self.end_headers(); return

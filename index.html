@@ -70,6 +70,12 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .list a:hover .go{color:var(--ink);transform:translate(2px,2px)}
   .list a[aria-current]{color:var(--ink)}
   .list a[aria-current] .no{color:var(--ink)}
+  /* a page's tabs (Casablanca: Casa Verda, Sidi Maarouf) under its row, lined up with the page name */
+  .list ul.tabs{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+  .list .tabs a.tab{display:grid;grid-template-columns:1fr 48px;gap:10px;align-items:center;padding:4px 24px 4px 28px;border:0;font-size:12px;letter-spacing:.04em;color:var(--dim)}
+  .list .tabs a.tab .th{width:48px;height:30px}  /* half the page's own, right under it; whole picture, as there */
+  .list .tabs a.tab span::before{content:'↳ ';color:var(--line)}
+  .list .tabs a.tab:hover,.list .tabs a.tab[aria-current]{color:var(--ink)}
 
   main{margin-left:400px;transition:margin-left .3s;padding:40px clamp(20px,4vw,64px) 80px;min-height:100vh}
 
@@ -293,7 +299,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   <footer><span id="lb-c"></span> <a id="lb-from" hidden></a></footer>
 </div>
 
-<script src="assets/home/labels.js?v=7ff9fa6e"></script>
+<script src="assets/home/labels.js?v=7b957a14"></script>
 <script>
 const F = f => 'assets/home/' + f + '.jpg';
 const LBV = "assets/boulevard/";
@@ -318,7 +324,9 @@ const WORK = [
     {id:'disco-atlas', group:'Music', name:'Disco Atlas', info:'American Arts Center · 26.06.2025', imgs:["x449771_372156", "x899978_736484", "x883002_833465", "x635699_568221"]},
     {id:'noches', group:'Music', name:'Noches de Ramadán', info:'Jinān Al Andalus · American Arts Center · 24.02.2026', imgs:['x334930_867208','x833362_974196','x525055_910195']},
     {id:'mkan-sansi', group:'Music', name:'Mkan Sansi', th:'mkan-sansi-0244', info:'12.07.2025', imgs:["mkan-sansi-0013", "mkan-sansi-0066", "mkan-sansi-0075", "mkan-sansi-0132", "mkan-sansi-0133", "mkan-sansi-0232", "mkan-sansi-0234", "mkan-sansi-0301", "mkan-sansi-0342"]},
-    {id:'technopark', group:'Places', name:'Technopark · Sidi Maarouf', th:'x411481_68888', info:'Street · Casablanca', imgs:["x411481_68888", "x169644_27564", "x14623_427216", "x834196_468265", "x85059_293734", "x332736_294398", "x462034_691835", "x900148_507081"]},
+    {id:'casablanca', group:'Places', name:'Casablanca', th:'casablanca-0001-web-2', info:'Street · Casablanca', cats:[
+      {name:'Casa Verda', info:'26.11.2026', imgs:["casablanca-0001", "casablanca-0002", "casablanca-0003", "casablanca-0004", "casablanca-0005", "casablanca-0006", "casablanca-0007", "casablanca-0008", "casablanca-0009", "casablanca-0010"]},
+      {name:'Sidi Maarouf', info:'Technopark', imgs:["x411481_68888", "x169644_27564", "x14623_427216", "x834196_468265", "x85059_293734", "x332736_294398", "x462034_691835", "x900148_507081"]}]},
     {id:'soualem', group:'Places', name:'Soualem', info:'21–26.03.2026', imgs:["soualem-0045", "soualem-0046", "soualem-0051", "soualem-0092", "soualem-9173", "soualem-9223", "soualem-9258", "soualem-9325-2", "soualem-9330", "soualem-9353", "soualem-9221", "soualem-9262", "soualem-9263", "soualem-9284", "soualem-9288", "soualem-9298", "soualem-9310", "soualem-9325", "soualem-9336", "soualem-9337", "soualem-9222", "soualem-9347", "soualem-0060", "soualem-0174", "soualem-0049", "soualem-0052", "soualem-0054", "soualem-0055", "soualem-0162", "soualem-0171", "soualem-0192", "soualem-0200", "soualem-0230", "soualem-9327"]},
     {id:'foton-opening', group:'Cocktail Station', name:'Foton Opening', th:'foton-opening-0057', info:'22.10.2026', imgs:["foton-opening-0023", "foton-opening-0024", "foton-opening-0035", "foton-opening-0038", "foton-opening-0041", "foton-opening-0051", "foton-opening-0057", "foton-opening-0069", "foton-opening-0073", "foton-opening-0144", "foton-opening-0440", "foton-opening-0152", "foton-opening-0156", "foton-opening-0159", "foton-opening-0161", "foton-opening-0164", "foton-opening-0173", "foton-opening-0174", "foton-opening-0177", "foton-opening-0199", "foton-opening-0217", "foton-opening-0253", "foton-opening-0255", "foton-opening-0256", "foton-opening-0274", "foton-opening-0275", "foton-opening-0300", "foton-opening-0304", "foton-opening-0375", "foton-opening-0380", "foton-opening-0405", "foton-opening-0409"]},
   ]},
@@ -340,7 +348,8 @@ const WORK = [
 const nav = document.getElementById('work'), view = document.getElementById('view');
 let no = 0;
 const row = (name, th, extra = '') => `<span class="no">${String(++no).padStart(2, '0')}</span><span class="nm">${name}${extra}</span><img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy"><span class="go" aria-hidden="true">↘</span>`;
-const item = (s, p) => `<li><a href="#${s.id}/${p.id}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a></li>`;
+const tabId = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');  // #photography/casablanca/sidi-maarouf
+const item = (s, p) => `<li><a href="#${s.id}/${p.id}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a>${p.cats ? `<ul class="tabs">${p.cats.map(c => `<li><a class="tab" href="#${s.id}/${p.id}/${tabId(c.name)}"><span>${c.name}</span><img class="th" src="assets/home/t/${c.imgs[0]}.jpg" alt="" loading="lazy"></a></li>`).join('')}</ul>` : ''}</li>`;
 const toggle = (id, label, n, cls) => `<button class="tog ${cls}" aria-expanded="false" aria-controls="${id}"><span>${label}<span class="n mono">${n}</span></span><span class="pm" aria-hidden="true">+</span></button>`;
 const ARCHIVE_IN_MENU = false;  // the archive still works at #photography/archive; true puts its row back in the menu
 nav.innerHTML = WORK.map(s => {
@@ -360,6 +369,8 @@ nav.innerHTML = WORK.map(s => {
 const setOpen = (el, open) => { el.classList.toggle('open', open); el.querySelector(':scope>.tog').setAttribute('aria-expanded', open); };
 nav.addEventListener('click', e => {
   const b = e.target.closest('.tog'); if (b) setOpen(b.parentElement, !b.parentElement.classList.contains('open'));
+  const t = e.target.closest('a.tab');  // the tab already in the address: no hashchange, so scroll back to it here
+  if (t && t.hash === location.hash) { document.getElementById(t.hash.split('/')[2])?.scrollIntoView(); setMenu(false); }
 });
 const fold = document.getElementById('fold');
 const foldLabel = () => { const f = root.dataset.nav === 'fold'; fold.setAttribute('aria-expanded', !f); fold.setAttribute('aria-label', f ? 'Open menu' : 'Collapse menu'); };
@@ -485,6 +496,7 @@ function render(){
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false));  // only the open project's section and group stay unfolded
     openSec(sid);
     const cur = nav.querySelector(`a[href="#${sid}/${pid}"]`); cur.setAttribute('aria-current', 'page');
+    if (room) nav.querySelector(`a.tab[href="#${sid}/${pid}/${room}"]`)?.setAttribute('aria-current', 'location');
     const g = cur.closest('.gsec'); if (g && g.querySelector(':scope>.tog')) setOpen(g, true);
     if (p.boulevard) {
       document.body.classList.add('lbv-on');
@@ -496,7 +508,7 @@ function render(){
     view.innerHTML = p.boulevard
       // the exhibition's own pages run in a frame, so its rooms open here instead of leaving the portfolio
       ? `<section class="lbv"><iframe src="${LBV}${room ? room + '/' : ''}index.html" title="L'Boulevard exhibition"></iframe></section>`
-      : `<section class="proj"><h2>${p.name}</h2><p class="info">${p.info}</p><div class="tools"><p class="hint"><b>⤢</b> click any ${p.poster ? 'poster' : 'photo'} to enlarge</p>${p.poster ? '' : VT}</div>${p.cats ? p.cats.map(c => `<h3 class="cat" id="${c.name.toLowerCase()}">${c.name}</h3>${c.info ? `<p class="cinfo">${c.info}</p>` : ''}${grid(p, c.imgs)}`).join('') : grid(p, p.imgs, true)}${toTop(p.cats ? p.cats.reduce((n, c) => n + c.imgs.length, 0) : p.imgs.length)}${pnav(sec, p)}</section>`;
+      : `<section class="proj"><h2>${p.name}</h2><p class="info">${p.info}</p><div class="tools"><p class="hint"><b>⤢</b> click any ${p.poster ? 'poster' : 'photo'} to enlarge</p>${p.poster ? '' : VT}</div>${p.cats ? p.cats.map(c => `<h3 class="cat" id="${tabId(c.name)}">${c.name}</h3>${c.info ? `<p class="cinfo">${c.info}</p>` : ''}${grid(p, c.imgs)}`).join('') : grid(p, p.imgs, true)}${toTop(p.cats ? p.cats.reduce((n, c) => n + c.imgs.length, 0) : p.imgs.length)}${pnav(sec, p)}</section>`;
     setMenu(false);
   }
   const now = [sid, pid, room].join('/');  // the route without filters: the archive re-filtering is not a new page

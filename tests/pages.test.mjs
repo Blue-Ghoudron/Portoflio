@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, orderProjects, deleteProject } from '../tools/pages-core.js';
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject } from '../tools/pages-core.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8'), labelsJs = readFileSync(join(ROOT, 'assets/home/labels.js'), 'utf8');
@@ -142,4 +142,28 @@ test('edit info, move group, and delete project safely', () => {
   const delMulti = readWork(deleteProject(html, 'design', 'personal'));
   assert.equal(proj(delMulti, 'personal'), undefined);
   assert.ok(proj(delMulti, 'aac'));
+});
+
+test('new tab: added last in its page, then editable like any tab; a page without tabs refuses', () => {
+  const out = insertCat(html, 'personal', {name: "Zz 'Tab'", info: 'Night'}), p = proj(readWork(out), 'personal'), was = proj(readWork(html), 'personal');
+  assert.deepEqual(p.cats.slice(0, -1), was.cats);
+  assert.deepEqual(p.cats.at(-1), {name: "Zz 'Tab'", info: 'Night', imgs: []});
+  assert.deepEqual(readWork(out).filter(s => s.id !== 'design'), readWork(html).filter(s => s.id !== 'design'));
+  assert.deepEqual(proj(readWork(editIndex(out, {proj: 'personal', cat: "Zz 'Tab'", imgs: ['a', 'b']})), 'personal').cats.at(-1).imgs, ['a', 'b']);
+  assert.throws(() => insertCat(html, 'soualem', {name: 'X'}), /no tabs/);
+});
+
+test('tab order: tabs move, the page still parses and closes on its last tab; same order, same text', () => {
+  const was = proj(readWork(html), 'personal').cats, names = was.map(c => c.name), want = [names[2], names[0], ...names.filter((_, i) => i !== 0 && i !== 2)];
+  const out = orderCats(html, 'personal', want);
+  assert.deepEqual(proj(readWork(out), 'personal').cats.map(c => c.name), want);
+  assert.deepEqual(proj(readWork(out), 'personal').cats.find(c => c.name === names[0]), was[0]);
+  assert.equal(orderCats(html, 'personal', names), html);
+  assert.equal(orderCats(html, 'soualem', ['x']), html);
+});
+
+test('menu thumbnails: every page row and every tab row has its small copy', async () => {
+  const { existsSync } = await import('node:fs');
+  const want = readWork(html).flatMap(s => s.projects.filter(p => !p.boulevard).flatMap(p => [p.th || (p.imgs || p.cats[0].imgs)[0], ...(p.cats || []).map(c => c.imgs[0])]));
+  assert.deepEqual(want.filter(id => !existsSync(join(ROOT, 'assets/home/t', id + '.jpg'))), []);
 });

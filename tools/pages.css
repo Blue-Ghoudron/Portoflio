@@ -45,7 +45,7 @@ header :is(h1,button,a,.add,#status){white-space:nowrap}
 #newdlg,#infodlg{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:20px 22px;width:min(420px,92vw)}
 #newdlg::backdrop,#infodlg::backdrop{background:#0006}
 #newdlg h2,#infodlg h2{margin:0 0 14px;font-size:14px;letter-spacing:.2em;text-transform:uppercase}
-#newdlg label,#infodlg label{display:grid;gap:4px;margin-bottom:12px;color:var(--mute)}
+#newdlg label:not([hidden]),#infodlg label:not([hidden]){display:grid;gap:4px;margin-bottom:12px;color:var(--mute)}
 #newdlg :is(input,select),#infodlg input{padding:6px 8px;border:1px solid var(--line);background:none;color:var(--ink)}
 #newdlg .row,#infodlg .row{display:flex;justify-content:flex-end;gap:8px;align-items:center}
 #infodlg .spacer{flex:1}

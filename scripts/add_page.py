@@ -90,6 +90,8 @@ def main():
     ap.add_argument('--section', default='photography')
     a = ap.parse_args()
     folder = a.folder.rstrip('/'); originals = a.originals or os.path.dirname(folder)
+    if re.search(rf"^    \{{id:'{re.escape(a.id)}',.*\bcats:\[", open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(), re.M):  # tabs span several lines: this script would flatten them
+        sys.exit(f'{a.id} has tabs: change it in tools/pages.html instead')
 
     index = {}
     for r, _, fs in os.walk(originals):

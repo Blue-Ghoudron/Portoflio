@@ -1,6 +1,6 @@
 // Page editor: arrange a page's photos by hand, then save straight into the site folder (Chrome/Edge).
 // The text edits live in pages-core.js; this file is the page and the file writing.
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, orderProjects, deleteProject, slug } from './pages-core.js';
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject, slug } from './pages-core.js?v=2';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
 
 const $ = s => document.querySelector(s), tiles = $('.tiles');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -8,7 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 let WORK, labels, photos, picked, edits = new Map(), added = {}, labelEdits = {}, deletedPages = [], dir = null, dirty = false, undoStack = [], pvAt = 0;
 
 function snapshot(){
-  const snap = {key: $('#page').value, deleted: deletedPages.length, labelEdits: {...labelEdits}, entries: [...edits.entries()].map(([k, v]) => [k, {
+  const snap = {key: $('#page').value, deleted: deletedPages.length, labelEdits: {...labelEdits}, tabs: WORK.flatMap(s => s.projects.filter(p => p.cats).map(p => [p, [...p.cats]])), entries: [...edits.entries()].map(([k, v]) => [k, {
     ...v, imgs: v.imgs ? [...v.imgs] : undefined, groups: v.groups ? v.groups.map(g => ({...g, ids: [...g.ids]})) : undefined,
     pName: v.p?.name, pInfo: v.info, pGroup: v.group
   }])};
@@ -19,6 +19,7 @@ function syncBar(){ $('#undo').disabled = !undoStack.length; $('#discard').hidde
 function doUndo(){
   const snap = undoStack.pop(); if (!snap) return;
   labelEdits = {...snap.labelEdits};
+  snap.tabs.forEach(([p, cs]) => p.cats.splice(0, p.cats.length, ...cs));
   while (deletedPages.length > snap.deleted) { const d = deletedPages.pop(); WORK.find(s => s.id === d.sid).projects.splice(d.at, 0, d.p); }  // a deleted page comes back
   for (const [k, s] of snap.entries) {
     const cur = edits.get(k) ?? (edits.set(k, s), s);
@@ -57,18 +58,29 @@ function options(){
 
 // a new page: it exists in this editor until saved, which needs at least one photo
 const grouped = sid => WORK.find(s => s.id === sid).projects.some(p => p.group);
-const groupField = () => { const sid = $('#nsec').value;
-  $('#ngrp').hidden = !grouped(sid); $('#ngroup').required = grouped(sid);
+const groupField = () => { const sid = $('#nsec').value, keep = $('#nin').value, tabbed = WORK.find(s => s.id === sid).projects.filter(p => p.cats);
+  $('#nin').innerHTML = '<option value="">none: a new page</option>' + tabbed.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  if (tabbed.some(p => p.id === keep)) $('#nin').value = keep;
+  const g = grouped(sid) && !$('#nin').value;  // a tab sits inside its page, so it has no menu group of its own
+  $('#ngrp').hidden = !g; $('#ngroup').required = g;
   $('#groups').innerHTML = [...new Set(WORK.find(s => s.id === sid).projects.map(p => p.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join(''); };
 $('#new').addEventListener('click', () => {
   $('#newform').reset();
   $('#nsec').innerHTML = WORK.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); $('#nsec').value = page().sid || 'photography';
   $('#nerr').textContent = ''; groupField(); $('#newdlg').showModal();
 });
-$('#nsec').addEventListener('change', groupField);
+$('#nsec').addEventListener('change', groupField); $('#nin').addEventListener('change', groupField);
 $('#newform').addEventListener('submit', ev => {
   if (ev.submitter?.value !== 'ok') return;
   const sec = WORK.find(s => s.id === $('#nsec').value), name = $('#nname').value.trim(), group = grouped(sec.id) ? $('#ngroup').value.trim() : '';
+  const inside = sec.projects.find(p => p.cats && p.id === $('#nin').value), key = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  if (inside) {  // a new tab: a heading and its photos inside the page (#section/page/<tab>)
+    const err = !name || name.includes('|') ? 'a name, please (no |)' : inside.cats.some(c => key(c.name) === key(name)) ? `"${inside.name}" already has a tab called ${name}` : '';
+    if (err) { ev.preventDefault(); $('#nerr').textContent = err; return; }
+    inside.cats.push({name, info: $('#ninfo').value.trim(), imgs: [], fresh: true});
+    options(); $('#page').value = `${sec.id}|${inside.id}|${name}`; change();
+    $('#status').textContent = 'new tab: add its photos, then save'; return;
+  }
   const taken = new Set([...WORK.flatMap(s => [s.id, ...s.projects.map(p => p.id)]), ...deletedPages.map(d => d.id)]);  // a deleted page's id is not reused: Save removes it, Undo brings it back
   let id = slug(name) || 'page'; for (let n = 2; taken.has(id); n++) id = `${slug(name) || 'page'}-${n}`;
   if (!name || (grouped(sec.id) && !group)) { ev.preventDefault(); $('#nerr').textContent = 'a name' + (grouped(sec.id) ? ' and a menu group' : '') + ', please'; return; }
@@ -108,7 +120,7 @@ const isFeatured = (id, sid) => chosen(sid).imgs.includes(id);
 const captionOf = id => (id in labelEdits) ? labelEdits[id] : (added[id]?.label ?? labels[id] ?? '');
 const src = id => added[id] ? added[id].url : rec(id) ? '../' + rec(id).thumb : `../assets/home/${id}.jpg`;
 const fullSrc = id => added[id] ? added[id].url : rec(id) ? '../' + rec(id).image : `../assets/home/${id}.jpg`;
-const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.sid}/${e.p.id}${e.cat ? '/' + e.cat.toLowerCase() : ''}`;
+const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.sid}/${e.p.id}${e.cat ? '/' + slug(e.cat) : ''}`;
 
 function draw(focus){
   const e = page(), photo = !e.p.poster && !e.selected, th = e.th || e.imgs?.[0];
@@ -331,9 +343,9 @@ $('#save').addEventListener('click', async () => {
     // read the files as they are now on disk, so nothing saved since this page loaded is lost
     let html = await (await file('index.html')).text(), ph = JSON.parse(await (await file('data/photos.json')).text());
     const labJs = await (await file('assets/home/labels.js')).text(), lab = readLabels(labJs), pages = [...edits.values()].filter(e => e.touched && !e.selected && !e.order);
-    for (const e of pages) if (e.p.fresh) {  // before any file is written: an empty page would break the menu
-      if (!e.imgs.length) throw new Error(`"${e.p.name}" has no photos yet: add some first`);
-      html = insertProject(html, e.sid, e.p);
+    for (const e of pages) if (e.p.fresh || e.p.cats?.find(c => c.name === e.cat)?.fresh) {  // before any file is written: an empty page would break the menu
+      if (!e.imgs.length) throw new Error(`"${e.cat || e.p.name}" has no photos yet: add some first`);
+      html = e.p.fresh ? insertProject(html, e.sid, e.p) : insertCat(html, e.p.id, {name: e.cat, info: e.info});
     }
     for (const e of pages) for (const id of e.imgs) if (added[id]) {
       await write(`assets/home/${id}.jpg`, added[id].big);
@@ -341,6 +353,7 @@ $('#save').addEventListener('click', async () => {
       if (added[id].label) lab[id] = added[id].label;
     }
     for (const d of deletedPages) html = deleteProject(html, d.sid, d.id);
+    for (const s of WORK) for (const p of s.projects) if (p.cats) html = orderCats(html, p.id, p.cats.map(c => c.name));  // unchanged order: unchanged text
     for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, th: e.th === e.p.th ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, group: e.group !== e.origGroup ? e.group : undefined});
     for (const [id, val] of Object.entries(labelEdits)) { if (val) lab[id] = val; else delete lab[id]; }
     // photos taken off a page (or a deleted page) and used nowhere else lose their caption, archive record and files
@@ -351,7 +364,7 @@ $('#save').addEventListener('click', async () => {
     for (const e of pages) if (!e.p.poster) ph = editPhotos(ph, {name: e.p.name, ids: e.imgs, removed: gone,
       added: Object.fromEntries(e.imgs.filter(id => added[id]?.thumb).map(id => [id, {w: added[id].thumb.w, h: added[id].thumb.h, date: added[id].date}]))});
     for (const e of pages) {  // the menu shows th, or the first photo: its small copy must exist
-      const th = e.th || e.imgs[0];
+      for (const th of new Set([e.th || e.imgs[0], e.cat && e.imgs[0]]))  // a tab's row shows its own first photo too
       if (th && !(await has(`assets/home/t/${th}.jpg`))) await write(`assets/home/t/${th}.jpg`, added[th]?.menu || await jpeg(await createImageBitmap(added[th]?.big || await file(`assets/home/${th}.jpg`)), 192, 120));
     }
     // Selected work lives in index.html, one list per section; removed photos leave every list
@@ -366,7 +379,7 @@ $('#save').addEventListener('click', async () => {
     await write('assets/home/labels.js', labText); await write('data/photos.json', photosJson(ph)); await write('index.html', bumpLabels(html, labText));
     for (const id of gone) for (const p of [`assets/home/${id}.jpg`, `assets/home/t/${id}.jpg`, `assets/archive/t/${id}.jpg`]) await st.remove(p);
     // a menu photo that changed leaves its small copy behind: drop it unless some page's menu still shows it (same rule as add_page.py)
-    const inMenu = new Set(readWork(html).flatMap(s => s.projects.map(p => p.th || (p.imgs || p.cats?.[0]?.imgs || [])[0])));  // as index.html's item()
+    const inMenu = new Set(readWork(html).flatMap(s => s.projects.flatMap(p => [p.th || (p.imgs || p.cats?.[0]?.imgs || [])[0], ...(p.cats || []).map(c => c.imgs[0])])));  // as index.html's item()
     for (const id of new Set([...pages.map(e => e.p.th || e.orig[0]), ...deletedPages.map(d => d.p.th || d.orig[0])])) if (id && !gone.includes(id) && !inMenu.has(id)) await st.remove(`assets/home/t/${id}.jpg`);
     await load(); draw(); $('#status').textContent = 'saved';
   } catch (err) { fail('Not saved: ' + err.message); }
