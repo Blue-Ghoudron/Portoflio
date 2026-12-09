@@ -46,7 +46,7 @@ function draw(d){
   const dds = FIELDS.filter(f => o.groups[f]).map(f => {
     const sel = state[f], opts = o.groups[f];
     const sum = sel.length === 1 ? `${NAMES[f]}: <b>${esc(label(d, f, sel[0]))}</b>` : sel.length ? `${NAMES[f]}: <b>${sel.length}</b>` : NAMES[f];
-    return `<details class="fa-dd" data-field="${f}"${openDd === f ? ' open' : ''}><summary>${sum} <span aria-hidden="true">▾</span></summary>
+    return `<details class="fa-dd${sel.length ? ' has' : ''}" data-field="${f}"${openDd === f ? ' open' : ''}><summary><span class="fa-sym" aria-hidden="true"></span><span class="fa-sum">${sum}</span></summary>
       <div class="fa-menu" role="group" aria-label="${NAMES[f]}">${opts.length > 8 ? `<input type="search" placeholder="search ${NAMES[f]}" aria-label="Search ${NAMES[f]}">` : ''}
       ${opts.map(x => `<label><input type="checkbox" value="${esc(x.id)}"${sel.includes(x.id) ? ' checked' : ''}> <span class="l">${esc(x.label)}</span> <span class="n">(${x.count})</span></label>`).join('')}</div></details>`;
   }).join('');
@@ -60,7 +60,7 @@ function draw(d){
     <button class="fa-open mono" aria-expanded="${drawer}" aria-controls="fa-panel">Filter</button>
     <div class="fa-panel${drawer ? ' open' : ''}" id="fa-panel">${genres}${dds ? `<div class="fa-dds mono">${dds}</div>` : ''}
       <button class="fa-done mono">show ${n} photograph${n === 1 ? '' : 's'}</button></div>
-    <div class="fa-chips mono">${chips.map(([f, v, l]) => `<button class="fa-chip" data-field="${f}" data-value="${esc(v)}" aria-label="Remove ${esc(l)}">${esc(l)} ×</button>`).join('')}
+    <div class="fa-chips mono">${chips.map(([f, v, l]) => `<button class="fa-chip" data-field="${f}" data-value="${esc(v)}" aria-label="Remove ${esc(l)}">${esc(l)} <span aria-hidden="true">[×]</span></button>`).join('')}
       ${chips.length ? '<button class="fa-clear">clear all</button>' : ''}<p class="fa-count">${n} photograph${n === 1 ? '' : 's'}</p></div>
     ${n ? `<div class="grid fa-grid">${shown.map((p, i) => {
       const src = from.get(p.id), cap = [src?.label, when(p)].filter(Boolean).join(' · ');

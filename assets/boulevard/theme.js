@@ -3,7 +3,7 @@
   var root=document.documentElement, KEY='lbv-theme', SITE='skm-theme';
   try{ root.dataset.theme=localStorage.getItem(SITE)||localStorage.getItem(KEY)||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'); }catch(e){}
   if(window.self!==window.top){  // inside the portfolio: sidebar handles rooms and light/dark, so hide the inner top bar before first paint; full screen keeps it
-    var s=document.createElement('style'); s.textContent='.top{display:none}'; document.head.appendChild(s);
+    var s=document.createElement('style'); s.textContent='.top{display:none!important}'; document.head.appendChild(s);
   }
   document.addEventListener('DOMContentLoaded',function(){
     var cur=document.querySelector('.pages a[aria-current="page"]');

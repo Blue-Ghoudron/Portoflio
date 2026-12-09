@@ -1,35 +1,61 @@
-/* Archive (#photography/archive): layout A — genres, then dropdowns, chips + count, then the photos. Site tokens only. */
+/* Archive (#photography/archive): layout A — Reisinger archival [+] / [•] bracket language, hairline controls. Site tokens only. */
 .archive .info{margin-bottom:22px}
 .archive button{font:inherit;color:inherit}
 
-.fa-genres{display:flex;flex-wrap:wrap;gap:6px 22px;border-bottom:1px solid var(--line);font-size:13px}
-.fa-genres button{color:var(--mute);padding:4px 0 8px;border-bottom:2px solid transparent;margin-bottom:-1px}
-.fa-genres button:hover{color:var(--ink)}
-.fa-genres button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
-.fa-sub{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;font-size:12px}
-.fa-sub button{color:var(--mute);padding:2px 0}
-.fa-sub button:hover,.fa-sub button[aria-pressed="true"]{color:var(--ink)}
-.fa-sub button[aria-pressed="true"]{text-decoration:underline;text-underline-offset:4px}
-.fa-sub .n,.fa-dd .n{color:var(--dim)}
+.fa-genres{display:flex;flex-wrap:wrap;gap:4px 18px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.fa-genres button{color:var(--mute);padding:4px 0;transition:color .2s}
+.fa-genres button::before{content:"[ ] ";color:var(--dim)}
+.fa-genres button[aria-pressed="true"]{color:var(--ink)}
+.fa-genres button[aria-pressed="true"]::before{content:"[•] ";color:var(--ink)}
+.fa-sub{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em}
+.fa-sub button{color:var(--mute);padding:2px 0;transition:color .2s}
+.fa-sub button::before{content:"[ ] ";color:var(--dim)}
+.fa-sub button[aria-pressed="true"]{color:var(--ink)}
+.fa-sub button[aria-pressed="true"]::before{content:"[•] ";color:var(--ink)}
+.fa-sub .n,.fa-dd .n{color:var(--dim);font-variant-numeric:tabular-nums}
+@media (hover:hover) and (pointer:fine){
+  .fa-genres button:hover,.fa-sub button:hover{color:var(--ink)}
+  .fa-genres button:hover::before,.fa-sub button:hover::before{color:var(--ink)}
+}
 
-.fa-dds{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
-.fa-dd{position:relative;font-size:12px}
-.fa-dd summary{list-style:none;cursor:pointer;border:1px solid var(--line);padding:7px 11px;color:var(--mute)}
+.fa-dds{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.fa-dd{position:relative;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.fa-dd summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);padding:7px 11px;color:var(--mute);transition:color .2s,border-color .2s}
 .fa-dd summary::-webkit-details-marker{display:none}
-.fa-dd summary:hover,.fa-dd[open] summary{border-color:var(--ink);color:var(--ink)}
+.fa-dd .fa-sym{color:var(--dim);letter-spacing:0}
+.fa-dd .fa-sym::before{content:"[+]"}
+.fa-dd.has:not([open]) .fa-sym::before{content:"[•]";color:var(--ink)}
+.fa-dd[open] .fa-sym::before{content:"[-]";color:var(--ink)}
+.fa-dd[open] summary,.fa-dd.has summary{border-color:var(--ink);color:var(--ink)}
 .fa-dd summary b{font-weight:500;color:var(--ink)}
-.fa-menu{position:absolute;z-index:5;top:calc(100% + 4px);left:0;min-width:240px;max-height:320px;overflow:auto;background:var(--bg);border:1px solid var(--ink);padding:8px 12px}
-.fa-menu label{display:flex;gap:8px;align-items:baseline;padding:5px 0;cursor:pointer;color:var(--soft)}
+@media (hover:hover) and (pointer:fine){
+  .fa-dd summary:hover{border-color:var(--ink);color:var(--ink)}
+  .fa-dd summary:hover .fa-sym{color:var(--ink)}
+}
+.fa-menu{position:absolute;z-index:5;top:calc(100% + 4px);left:0;min-width:250px;max-height:320px;overflow:auto;background:var(--bg);border:1px solid var(--ink);padding:8px 12px;text-transform:none;letter-spacing:.04em;font-size:12px}
+.fa-menu label{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;color:var(--soft)}
+.fa-menu label:last-child{border-bottom:0}
 .fa-menu label[hidden]{display:none}
 .fa-menu label .l{flex:1}
-.fa-menu input[type=checkbox]{accent-color:var(--ink);margin:0}
+.fa-menu input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:auto;height:auto;margin:0;padding:0;background:none;border:0;color:var(--dim);font:inherit;line-height:1;cursor:pointer}
+.fa-menu input[type=checkbox]::before{content:"[ ]"}
+.fa-menu input[type=checkbox]:checked{color:var(--ink)}
+.fa-menu input[type=checkbox]:checked::before{content:"[•]"}
+.fa-menu input[type=checkbox]:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
 .fa-menu input[type=search]{width:100%;margin:0 0 6px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit}
+.fa-menu input[type=search]::placeholder{color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.14em}
 
-.fa-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 22px;font-size:12px;min-height:28px}
-.fa-chip{background:var(--ink);color:var(--bg)!important;padding:5px 10px}
-.fa-clear,.fa-reset{color:var(--mute);text-decoration:underline;text-underline-offset:4px}
-.fa-clear:hover,.fa-reset:hover{color:var(--ink)}
-.fa-count{margin:0 0 0 auto;color:var(--mute);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+.fa-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 22px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:11px;min-height:42px}
+.fa-chip{background:var(--ink);color:var(--bg)!important;padding:4px 9px;letter-spacing:.08em;text-transform:uppercase}
+.fa-chip span{opacity:.72;margin-left:2px}
+.fa-clear,.fa-reset{color:var(--mute);letter-spacing:.12em;text-transform:uppercase;font-size:11px;transition:color .2s}
+.fa-clear::before{content:"[×] ";color:var(--dim)}
+.fa-reset{border:1px solid var(--line);padding:7px 12px}
+@media (hover:hover) and (pointer:fine){
+  .fa-clear:hover,.fa-reset:hover{color:var(--ink)}
+  .fa-reset:hover{border-color:var(--ink)}
+}
+.fa-count{margin:0 0 0 auto;color:var(--mute);letter-spacing:.14em;text-transform:uppercase;font-size:11px;font-variant-numeric:tabular-nums}
 
 .fa-grid figcaption .cam{white-space:normal}
 .fa-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -49,6 +75,8 @@
 .fa-open,.fa-done{display:none}
 @media (max-width:820px){
   .fa-open{display:block;border:1px solid var(--ink);padding:9px 14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+  .fa-open::before{content:"[+] ";color:var(--dim)}
+  .fa-open[aria-expanded="true"]::before{content:"[-] ";color:var(--ink)}
   .fa-panel{display:none}
   .fa-panel.open{display:block;position:fixed;inset:0;z-index:15;overflow:auto;background:var(--bg);padding:24px 16px 96px}
   .fa-panel .fa-menu{position:static;min-width:0;max-height:none;margin-top:4px}
