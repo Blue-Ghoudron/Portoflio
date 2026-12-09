@@ -101,10 +101,10 @@ header :is(h1,button,a,.add,#status){white-space:nowrap}
 #crop-frame [data-h=ne]{right:-1px;top:-1px;border-width:3px 3px 0 0;cursor:nesw-resize}
 #crop-frame [data-h=sw]{left:-1px;bottom:-1px;border-width:0 0 3px 3px;cursor:nesw-resize}
 #crop-frame [data-h=se]{right:-1px;bottom:-1px;border-width:0 3px 3px 0;cursor:nwse-resize}
-/* a page's series in Layout: a row of small cards under the page, like its rows in the site menu */
-.tiles li.series{grid-column:1/-1;border:0;padding:0 0 0 28px;background:none;cursor:default}
-.tiles li.series ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
-.tiles li.tab{width:160px;border-style:dashed;cursor:default;background:none}
+/* a page's series in Layout: small cards right of the page, on its bottom line, three to two columns */
+.tiles li.series{grid-column:span 2;align-self:end;border:0;padding:0;background:none;cursor:default}
+.tiles li.series ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+.tiles li.tab{border-style:dashed;cursor:default;background:none}
 .tiles li.tab img,.tiles li.ghead~li li.tab img{height:auto;aspect-ratio:16/10;object-fit:cover;cursor:pointer;opacity:.85}
 .tiles li.tab .meta{min-height:0;white-space:nowrap;overflow:hidden}
 .tiles li.tab .meta span{overflow:hidden;text-overflow:ellipsis}

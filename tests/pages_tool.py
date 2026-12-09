@@ -264,10 +264,15 @@ with sync_playwright() as p:
         rd = 'h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }'
         w0 = pg7.evaluate(rd, before); p0 = next(p for s in w0 for p in s['projects'] if p['id'] == host); names0 = [c['name'] for c in p0['cats']]
         # Layout: the tabs sit under their page; → moves one, undo puts it back
-        pg7.click('#laybtn'); tabs = lambda: [t.split(' · ')[0].replace('↳ ', '') for t in pg7.locator('.tiles li.tab .meta span').all_text_contents()]
+        pg7.click('#laybtn'); tabs = lambda: [n for n in (t.split(' · ')[0].replace('↳ ', '') for t in pg7.locator('.tiles li.tab .meta span').all_text_contents()) if n in names0]  # this page's series only
         ok(tabs() == names0, f'Layout shows the tabs under their page: {tabs()}')
-        pg7.click('.tiles li.tab >> nth=0 >> [data-a="right"]'); ok(tabs()[:2] == [names0[1], names0[0]], f'Layout → moves a tab: {tabs()}')
+        pg7.click(f'.tiles li.tab:has-text("{names0[0]}") [data-a="right"]'); ok(tabs()[:2] == [names0[1], names0[0]], f'Layout → moves a tab: {tabs()}')
         pg7.keyboard.press('Control+z'); ok(tabs() == names0, f'undo puts the tab back: {tabs()}')
+        rooms = lambda: [t.replace('↳ ', '') for t in pg7.locator('.tiles li.tab .meta span').all_text_contents() if '·' not in t]
+        r0 = rooms(); ok(r0 == [d[0] for s in w0 for p in s['projects'] if p.get('doors') for d in p['doors']], f"Layout shows L'Boulevard's rooms: {r0}")
+        if r0:
+            pg7.click(f'.tiles li.tab:has-text("{r0[0]}") [data-a="right"]'); ok(rooms()[:2] == [r0[1], r0[0]], f'→ moves a room: {rooms()}')
+            pg7.keyboard.press('Control+z'); ok(rooms() == r0, f'undo puts the room back: {rooms()}')
         pg7.select_option('#page', main); pg7.wait_for_timeout(200)
         ok(pg7.locator('.tiles li').count() == len(names0) and pg7.is_hidden('label.add:not(#thadd)'), 'one tile per tab, no "add photos"')
         pg7.click('.tiles li[data-i="0"] [data-a="right"]')

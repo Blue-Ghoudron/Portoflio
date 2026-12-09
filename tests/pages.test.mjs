@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject } from '../tools/pages-core.js';
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderDoors, orderProjects, deleteProject } from '../tools/pages-core.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8'), labelsJs = readFileSync(join(ROOT, 'assets/home/labels.js'), 'utf8');
@@ -196,4 +196,11 @@ test("a tab's own menu photo: set, replaced and dropped on the tab's line only; 
   assert.equal(proj(readWork(again), 'personal').cats[1].th, 'zz-2');
   assert.equal(editIndex(again, {proj: 'personal', cat: was.cats[1].name, th: null}), html);
   assert.equal(proj(readWork(editIndex(html, {proj: 'personal', th: 'zz-page'})), 'personal').th, 'zz-page');
+});
+
+test("room order: L'Boulevard's doors move, the page still parses; same order, same text", () => {
+  const was = proj(readWork(html), 'boulevard').doors, want = [was[1], was[0], ...was.slice(2)];
+  assert.deepEqual(proj(readWork(orderDoors(html, 'boulevard', want)), 'boulevard').doors, want);
+  assert.equal(orderDoors(html, 'boulevard', was), html);
+  assert.equal(orderDoors(html, 'soualem', want), html);
 });

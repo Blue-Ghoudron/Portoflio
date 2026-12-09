@@ -157,6 +157,11 @@ export function orderCats(html, proj, names){
   return lines.join('\n');
 }
 
+/** L'Boulevard's rooms in a new order: the doors list of that page (it may sit on the page's next line); same order, same text. */
+export function orderDoors(html, proj, doors){
+  return html.replace(new RegExp(`(\\{id:'${proj}',(?:(?!\\{id:)[\\s\\S])*?)doors:\\[\\[.*?\\]\\]`), (_, head) => head + 'doors:[' + doors.map(([n, d]) => `[${q(n)},${q(d)}]`).join(',') + ']');
+}
+
 /** A section's pages in the menu order asked for: the given ids first, any it leaves out after them as they were.
     A page may span several lines (L'Boulevard's doors, Personal project's categories); the menu groups by first appearance. */
 export function orderProjects(html, sid, ids){

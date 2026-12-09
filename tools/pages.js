@@ -1,6 +1,6 @@
 // Page editor: arrange a page's photos by hand, then save straight into the site folder (Chrome/Edge).
 // The text edits live in pages-core.js; this file is the page and the file writing.
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject, slug } from './pages-core.js?v=4';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderDoors, orderProjects, deleteProject, slug } from './pages-core.js?v=6';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
 
 const $ = s => document.querySelector(s), tiles = $('.tiles');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -8,7 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 let WORK, labels, photos, picked, edits = new Map(), added = {}, labelEdits = {}, deletedPages = [], dir = null, dirty = false, undoStack = [], pvAt = 0, crops = {}, crop;  // crops: id -> its cropped menu copy {blob, url}; crop: the one being cropped
 
 function snapshot(){
-  const snap = {key: $('#page').value, deleted: deletedPages.length, labelEdits: {...labelEdits}, tabs: WORK.flatMap(s => s.projects.filter(p => p.cats).map(p => [p, [...p.cats]])), entries: [...edits.entries()].map(([k, v]) => [k, {
+  const snap = {key: $('#page').value, deleted: deletedPages.length, labelEdits: {...labelEdits}, tabs: WORK.flatMap(s => s.projects.filter(p => p.cats || p.doors).map(p => [p, [...(p.cats || p.doors)]])), entries: [...edits.entries()].map(([k, v]) => [k, {
     ...v, imgs: v.imgs ? [...v.imgs] : undefined, hid: v.hid ? [...v.hid] : undefined, groups: v.groups ? v.groups.map(g => ({...g, ids: [...g.ids]})) : undefined,
     pName: v.p?.name, pInfo: v.info, pGroup: v.group
   }])};
@@ -19,7 +19,7 @@ function syncBar(){ $('#undo').disabled = !undoStack.length; $('#discard').hidde
 function doUndo(){
   const snap = undoStack.pop(); if (!snap) return;
   labelEdits = {...snap.labelEdits};
-  snap.tabs.forEach(([p, cs]) => p.cats.splice(0, p.cats.length, ...cs));
+  snap.tabs.forEach(([p, cs]) => { const l = p.cats || p.doors; l.splice(0, l.length, ...cs); });
   while (deletedPages.length > snap.deleted) { const d = deletedPages.pop(); WORK.find(s => s.id === d.sid).projects.splice(d.at, 0, d.p); }  // a deleted page comes back
   for (const [k, s] of snap.entries) {
     const cur = edits.get(k) ?? (edits.set(k, s), s);
@@ -104,7 +104,8 @@ const chosen = sid => { const k = 'selected|' + sid;
   return edits.get(k); };
 const owner = id => WORK.flatMap(s => s.projects).find(p => (p.imgs || (p.cats || []).flatMap(c => c.imgs)).includes(id))?.name;
 
-// page order (Layout): a section's pages in their menu groups, a page's series in a row under it, as the menu shows them; ← → moves a page inside its group, ↑ ↓ a whole group
+// page order (Layout): a section's pages in their menu groups, a page's series (or L'Boulevard's rooms) right of it, as the menu shows them; ← → moves a page inside its group, ↑ ↓ a whole group
+const series = p => p.cats ? p.cats.map(c => ({name: c.name, th: c.th || c.imgs[0], n: c.imgs.length})) : (p.doors || []).map(([name, dir]) => ({name, th: `boulevard-${dir.toLowerCase()}`}));  // a room has no photo count: the exhibition keeps its own
 const ordering = sid => { const k = 'order|' + sid, ps = WORK.find(s => s.id === sid).projects;
   if (!edits.has(k)) edits.set(k, {order: true, sid, p: {}, groups: [...new Set(ps.map(p => p.group))].map(g => ({name: g, ids: ps.filter(p => p.group === g).map(p => p.id)})), touched: false});
   return edits.get(k); };
@@ -146,12 +147,12 @@ function draw(focus){
   if (e.order) {  // tiles keyed "<group>.<page>", group headings "g<group>"
     const proj = id => WORK.find(s => s.id === e.sid).projects.find(p => p.id === id); let n = 0;
     tiles.innerHTML = e.groups.map((g, gi) => (g.name ? `<li class="ghead" data-i="g${gi}"><b>${esc(g.name)}</b><button data-a="up" aria-label="Move ${esc(g.name)} up">↑</button><button data-a="down" aria-label="Move ${esc(g.name)} down">↓</button></li>` : '')
-      + g.ids.map((id, i) => { const p = proj(id); return `<li draggable="true" data-i="${gi}.${i}"><img draggable="false" src="${esc(menuSrc(p.th || (p.imgs || p.cats[0].imgs)[0]))}" alt="" loading="lazy">
+      + g.ids.map((id, i) => { const p = proj(id), sp = series(p); return `<li draggable="true" data-i="${gi}.${i}"><img draggable="false" src="${esc(menuSrc(p.th || (p.imgs || p.cats[0].imgs)[0]))}" alt="" loading="lazy">
       <div class="meta"><b>${String(++n).padStart(2, '0')}</b><span>${esc(p.name)}</span></div>
       <div class="tools"><button data-a="left" aria-label="Move ${esc(p.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(p.name)} later">→</button></div></li>`
-      + (p.cats ? `<li class="series"><ul>` : '') + (p.cats || []).map((c, ci) => `<li class="tab" data-i="t${gi}-${i}.${ci}"><img draggable="false" src="${esc(menuSrc(tabTh(c)))}" alt="Open ${esc(c.name)}" loading="lazy">
-      <div class="meta" title="${esc(c.name)} · ${c.imgs.length} photos"><span>↳ ${esc(c.name)} · ${c.imgs.length}</span></div>
-      <div class="tools"><button data-a="left" aria-label="Move ${esc(c.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(c.name)} later">→</button></div></li>`).join('') + (p.cats ? '</ul></li>' : ''); }).join('')).join('');
+      + (sp.length ? `<li class="series"><ul>` : '') + sp.map((c, ci) => `<li class="tab" data-i="t${gi}-${i}.${ci}"><img draggable="false" src="${esc(menuSrc(c.th))}" alt="${c.n === undefined ? '' : 'Open ' + esc(c.name)}" loading="lazy">
+      <div class="meta"${c.n === undefined ? '' : ` title="${esc(c.name)} · ${c.n} photos"`}><span>↳ ${esc(c.name)}${c.n === undefined ? '' : ' · ' + c.n}</span></div>
+      <div class="tools"><button data-a="left" aria-label="Move ${esc(c.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(c.name)} later">→</button></div></li>`).join('') + (sp.length ? '</ul></li>' : ''); }).join('')).join('');
   } else if (e.main) {  // one tile per tab, keyed by its place; the picture opens the tab
     options();  // the list shows the tabs in their new order
     tiles.innerHTML = e.p.cats.map((c, i) => `<li draggable="true" data-i="${i}"><img draggable="false" src="${esc(menuSrc(tabTh(c)))}" alt="Open ${esc(c.name)}" loading="lazy">
@@ -200,8 +201,8 @@ tiles.addEventListener('click', ev => {
     snapshot(); e.hid.splice(j, 1); if (b.dataset.a === 'show') e.imgs.push(id); return change(); }
   const tl = ev.target.closest('li.tab');
   if (tl) { const e = page(), [k, ci] = tl.dataset.i.slice(1).split('.'), [g, i] = k.split('-').map(Number), p = WORK.find(s => s.id === e.sid).projects.find(x => x.id === e.groups[g].ids[i]), b = ev.target.closest('button');  // a tab in Layout
-    if (b) return move(+ci, +ci + (b.dataset.a === 'left' ? -1 : 1), b.dataset.a, p.cats, 't' + k);
-    if (ev.target.tagName === 'IMG') { options(`${e.sid}|${p.id}|${p.cats[ci].name}`); draw(); }
+    if (b) return move(+ci, +ci + (b.dataset.a === 'left' ? -1 : 1), b.dataset.a, p.cats || p.doors, 't' + k);
+    if (ev.target.tagName === 'IMG' && p.cats) { options(`${e.sid}|${p.id}|${p.cats[ci].name}`); draw(); }  // a room is edited in the exhibition itself
     return; }
   if (!ev.target.closest('button') && ev.target.tagName === 'IMG' && !page().order) {
     const li = ev.target.closest('li'); if (li) openPreview(+li.dataset.i);
@@ -444,7 +445,7 @@ $('#save').addEventListener('click', async () => {
       if (added[id].label) lab[id] = added[id].label;
     }
     for (const d of deletedPages) html = deleteProject(html, d.sid, d.id);
-    for (const s of WORK) for (const p of s.projects) if (p.cats) html = orderCats(html, p.id, p.cats.map(c => c.name));  // unchanged order: unchanged text
+    for (const s of WORK) for (const p of s.projects) html = p.cats ? orderCats(html, p.id, p.cats.map(c => c.name)) : p.doors ? orderDoors(html, p.id, p.doors) : html;  // unchanged order: unchanged text
     for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, hid: e.hid, th: e.th === e.origTh ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, bio: e.bio !== e.origBio ? e.bio : undefined, group: e.group !== e.origGroup ? e.group : undefined});
     for (const [id, val] of Object.entries(labelEdits)) { if (val) lab[id] = val; else delete lab[id]; }
     // photos taken off a page (or a deleted page) and used nowhere else lose their caption, archive record and files
@@ -452,8 +453,7 @@ $('#save').addEventListener('click', async () => {
     const gone = [...photoPages.flatMap(e => e.orig.filter(id => !e.imgs.includes(id))), ...deletedPages.flatMap(d => d.orig)].filter(id => !used.includes(`"${id}"`) && !used.includes(`'${id}'`));
     gone.forEach(id => delete lab[id]);
     if (deletedPages.length) ph = editPhotos(ph, {name: '', ids: [], removed: gone});
-    for (const e of photoPages) if (!e.p.poster) ph = editPhotos(ph, {name: e.p.name, removed: gone,
-      ids: e.p.cats ? e.p.cats.flatMap(c => edits.get(`${e.sid}|${e.p.id}|${c.name}`)?.imgs || c.imgs) : e.imgs,  // a tab: numbered across the whole page
+    for (const e of photoPages) if (!e.p.poster) for (const [name, ids] of e.p.cats ? e.p.cats.map(c => [c.name, edits.get(`${e.sid}|${e.p.id}|${c.name}`)?.imgs || c.imgs]) : [[e.p.name, e.imgs]]) ph = editPhotos(ph, {name, removed: gone, ids,  // a series' photos are named after it ("Qamoum, photo 3"), so no two share a name
       added: Object.fromEntries(e.imgs.filter(id => added[id]?.thumb).map(id => [id, {w: added[id].thumb.w, h: added[id].thumb.h, date: added[id].date}]))});
     for (const e of pages) {  // the menu shows th, or the first photo: its small copy must exist
       const th = e.th || e.imgs?.[0];  // a tab's row shows its own menu photo, else its first
