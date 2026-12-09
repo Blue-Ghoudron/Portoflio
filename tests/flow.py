@@ -85,7 +85,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(350)  # fold-out animation
             a.click()
             if 'boulevard' in hr:
-                pg.frame_locator('.lbv iframe').locator('.pages a').first.wait_for()
+                pg.frame_locator('.lbv iframe').locator('#theme').wait_for()
                 ok(pg.url.endswith(hr), f'{vn} {hr}')
                 continue
             pg.wait_for_selector('main h2')
@@ -99,20 +99,15 @@ with sync_playwright() as p:
             pg.click('#lb-x')
             ok(not pg.locator('#lb.on').count(), f'{vn} {hr} viewer closes')
 
-        # the exhibition inside the frame: every room button, and its theme switch reaching the portfolio
-        pg.goto(B + 'index.html#photography/boulevard'); pg.wait_for_timeout(800)
+        # the exhibition inside the frame: no room bar (the menu lists the rooms; full screen keeps it), and its theme switch reaching the portfolio
+        pg.goto(B + 'index.html#photography/boulevard'); f = pg.frame_locator('.lbv iframe'); f.locator('#theme').wait_for(); pg.wait_for_timeout(300)
         pg.screenshot(path=f'{OUT}/lbv_frame_{vn}.png')
-        names = pg.frame_locator('.lbv iframe').locator('.pages a').all_inner_texts()
-        for i, n in enumerate(names):
-            pg.goto(B + 'index.html#photography/boulevard')
-            f = pg.frame_locator('.lbv iframe'); f.locator('.pages a').first.wait_for()
-            f.locator('.pages a').nth(i).click(); pg.wait_for_timeout(500)
-            ok(pg.frames[1].url.endswith('index.html'), f'{vn} frame room {n} -> {pg.frames[1].url}')
-        # pf-qsm.2: the room is kept in the address, so refresh and shared links reopen it
+        ok(f.locator('.pages').count() == 1 and not f.locator('.pages').is_visible(), f'{vn} room bar hidden inside the portfolio')
+        # pf-qsm.2: a room opened from the hub's doors is kept in the address, so refresh and shared links reopen it
         for room in ['Movement', 'Band', 'Faces']:
             pg.goto(B + 'index.html#photography/boulevard')
-            f = pg.frame_locator('.lbv iframe'); f.locator('.pages a').first.wait_for()
-            f.locator(f'.pages a[href*="{room}/"]').first.click(); pg.wait_for_timeout(600)
+            f = pg.frame_locator('.lbv iframe'); f.locator('#theme').wait_for()
+            f.locator(f'a[href*="{room}/"] >> visible=true').first.click(); pg.wait_for_timeout(600)
             ok(pg.url.endswith(f'#photography/boulevard/{room}'), f'{vn} room {room} not in address: {pg.url}')
             pg.reload(); pg.wait_for_timeout(800)
             ok(f'/{room}/index.html' in pg.frames[1].url, f'{vn} refresh in {room} -> {pg.frames[1].url}')
@@ -150,7 +145,7 @@ with sync_playwright() as p:
         sx = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
         ok(sx <= 0, f'{vn} home scrolls sideways by {sx}px')
         ok(not errs, f'{vn} errors: {errs[:5]}')
-        print(f'{vn}: {len(hrefs)} menu links, {len(names)} rooms in the frame, {len(ROOMS)} Boulevard pages')
+        print(f'{vn}: {len(hrefs)} menu links, {len(ROOMS)} Boulevard pages')
         pg.close()
     browser.close()
 
