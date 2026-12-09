@@ -46,7 +46,11 @@ with sync_playwright() as p:
     tile(1, 'x').click()                            # o1 o2 o3 ...   (o0 removed)
     was = tile(0, 'star').get_attribute('aria-pressed') == 'true'  # your selection may already hold o1
     tile(0, 'star').click()                         # o1 in or out of Selected work
-    tile(2, 'th').click()                           # o3 menu photo
+    tile(2, 'th').click()                           # o3 menu photo: the crop window opens
+    pg.wait_for_selector('#cropdlg[open]'); f0 = pg.locator('#crop-frame').bounding_box()
+    pg.keyboard.press('Shift+ArrowDown'); pg.keyboard.press('ArrowRight'); f1 = pg.locator('#crop-frame').bounding_box()
+    ok(abs(f0['width'] / f0['height'] - 1.6) < .02 and f1 != f0, f'a 16:10 frame the arrow keys move: {f0} → {f1}')
+    pg.click('#crop-ok'); pg.wait_for_selector('#cropdlg', state='hidden')  # use crop closes the window
     pg.once('dialog', lambda d: d.accept("Soualem's Fields")); pg.click('#rename')
     ok("Soualem's Fields" in pg.locator('#page option:checked').inner_text(), 'rename shows in the page list')
     pg.set_input_files('#files', files=[{'name': 'IMG_7777.jpg', 'mimeType': 'image/jpeg',
@@ -98,6 +102,7 @@ with sync_playwright() as p:
     line = re.search(r"^    \{id:'soualem'.*$", w.get('index.html', ''), re.M)
     ok(line and json.loads('[' + re.search(r'imgs:\[(.*?)\]', line.group(0)).group(1) + ']') == want, 'saved order')
     ok(line and f"th:'{orig[3]}'" in line.group(0), 'saved menu photo')
+    ok(pg.evaluate(f"(async b => b && (await createImageBitmap(b)).width + 'x' + (await createImageBitmap(b)).height)(__fs.writes['assets/home/t/{orig[3]}.jpg'])") == '192x120', 'the crop is written as the 192x120 menu copy')
     ok(re.search(r'labels\.js\?v=[0-9a-f]{8}"', w.get('index.html', '')), 'labels.js cache-buster')
     ok(f'"{orig[0]}"' not in w.get('assets/home/labels.js', f'"{orig[0]}"'), 'removed photo loses its caption')
     recs = {r['id']: r for r in json.loads(w.get('data/photos.json', '[]'))}
@@ -141,7 +146,7 @@ with sync_playwright() as p:
     jazz = json.loads('[' + re.search(r"\{id:'jazz'.*?imgs:\[(.*?)\]", html).group(1) + ']')
     pg3.set_input_files('#thfile', files=[{'name': 'IMG_5555.jpg', 'mimeType': 'image/jpeg',
                                            'buffer': open(os.path.join(ROOT, 'assets/home/soualem-9173.jpg'), 'rb').read()}])
-    pg3.wait_for_selector('#thnow:not([hidden])')
+    pg3.wait_for_selector('#thnow:not([hidden])'); pg3.wait_for_selector('#cropdlg[open]'); pg3.click('#crop-x')
     ok(pg3.locator('.tiles li').count() == len(jazz) and pg3.locator('.tiles [data-a=th][aria-pressed=true]').count() == 0, 'menu-only photo is not a tile')
     pg3.click('#save'); pg3.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
     ok(pg3.text_content('#errors') == '', 'menu-only save error: ' + pg3.text_content('#errors'))
@@ -167,7 +172,7 @@ with sync_playwright() as p:
     th_i = next(n for n, i in enumerate(ids4) if i not in starred and i != old_th and n != cap_i)
     pg4.click(f'.tiles li[data-i="{cap_i}"] img'); pg4.wait_for_selector('#preview[open]')
     pg4.once('dialog', lambda d: d.accept('Live at "Casa" \\ night')); pg4.click('#pv-capbtn'); pg4.click('#pv-x')
-    pg4.click(f'.tiles li[data-i="{th_i}"] [data-a="th"]')
+    pg4.click(f'.tiles li[data-i="{th_i}"] [data-a="th"]'); pg4.wait_for_selector('#cropdlg[open]'); pg4.click('#crop-x')
     pg4.click(f'.tiles li[data-i="{ids4.index(star)}"] [data-a="x"]')
     pg4.select_option('#page', f'photography|{other}|'); pg4.wait_for_timeout(200)
     pg4.click('#editinfo'); pg4.once('dialog', lambda d: d.accept()); pg4.click('#delpage')
@@ -247,7 +252,7 @@ with sync_playwright() as p:
         pg7.click('.tiles li[data-i="0"] [data-a="right"]')
         pg7.select_option('#page', f'{sid}|{host}|{names0[0]}'); pg7.wait_for_timeout(200)
         third = p0['cats'][0]['imgs'][2] if len(p0['cats'][0]['imgs']) > 2 else p0['cats'][0]['imgs'][-1]
-        pg7.click(f'.tiles li[data-id="{third}"] [data-a="th"]')
+        pg7.click(f'.tiles li[data-id="{third}"] [data-a="th"]'); pg7.wait_for_selector('#cropdlg[open]'); pg7.click('#crop-x')
         pg7.click('#save'); pg7.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
         ok(pg7.text_content('#errors') == '', 'save tab order + tab menu photo: ' + pg7.text_content('#errors'))
         h7 = pg7.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
@@ -256,6 +261,9 @@ with sync_playwright() as p:
         t7 = next(c for c in p7['cats'] if c['name'] == names0[0])
         ok(t7.get('th') == third and p7.get('th') == p0.get('th'), f"the tab's menu photo is its own, the page's stays: {t7.get('th')} / {p7.get('th')}")
         ok([s for s in w7 if s['id'] != sid] == [s for s in w0 if s['id'] != sid], 'other sections untouched')
+        ph7 = json.loads(pg7.evaluate("typeof __fs.writes['data/photos.json'] === 'string' ? __fs.writes['data/photos.json'] : '[]'"))
+        alts = [r['alt'] for r in ph7 if r['id'] in {i for c in p7['cats'] for i in c['imgs']}]
+        ok(alts and len(alts) == len(set(alts)), f'saving a tab numbers the photos across the whole page: {sorted(alts)}')
 
         # delete the whole page from "all tabs": its lines and its photos go, nothing else
         pg8 = pg.context.browser.new_page(); pg8.add_init_script(FAKE_DIR); pg8.route('**/__can-save', lambda r: r.fulfill(status=404))

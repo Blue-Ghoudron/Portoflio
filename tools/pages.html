@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Page editor</title>
 <link rel="stylesheet" href="tag.css">
-<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="pages.css?v=5">
 </head>
 <body>
 <!-- Private tool, linked from nowhere: arrange a page's photos by hand (order, remove, menu photo, featured, add from files).
@@ -20,7 +20,7 @@
   <button id="editinfo" type="button">edit info</button>
   <label class="add">add photos<input type="file" id="files" accept="image/jpeg" multiple></label>
   <label class="add" id="thadd">menu photo from a file<input type="file" id="thfile" accept="image/jpeg"></label>
-  <span id="thnow" hidden>menu: <img alt="Menu photo, not shown on the page"></span>
+  <button type="button" id="thnow" hidden title="Menu photo: click to crop it"><img alt="Menu photo: crop it"></button>
   <span id="status" aria-live="polite"></span>
   <button id="undo" type="button" disabled title="Undo (Ctrl+Z)">undo</button>
   <button id="discard" type="button" hidden>discard</button>
@@ -49,6 +49,12 @@
   <label id="igrpwrap">menu group <input id="igrp" list="groups" autocomplete="off"></label>
   <div class="row"><button type="button" id="delpage" class="danger">delete page</button><span class="spacer"></span><button value="cancel" formnovalidate>cancel</button><button value="ok" class="go">update</button></div>
 </form></dialog>
+<dialog id="cropdlg" aria-labelledby="croph">
+  <h2 id="croph">Menu photo</h2>
+  <p class="how">Drag to move · drag a corner to resize · Enter to use<br>Keys: arrows move, + − resize</p>
+  <div class="cropstage"><img id="crop-img" alt=""><div id="crop-frame" tabindex="0" aria-label="Crop frame: arrow keys move it, + and − resize it, Enter uses it"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+  <div class="row"><button type="button" id="crop-x">cancel</button><button type="button" id="crop-whole">whole photo</button><button type="button" id="crop-ok" class="go">use crop</button></div>
+</dialog>
 <dialog id="preview" aria-label="Photo preview">
   <div class="pv-top">
     <span id="pv-cap"></span>
@@ -63,6 +69,6 @@
   </div>
   <div class="pv-stage"><button type="button" id="pv-p" aria-label="Previous">←</button><img id="pv-img" alt=""><button type="button" id="pv-n" aria-label="Next">→</button></div>
 </dialog>
-<script type="module" src="pages.js?v=2"></script>
+<script type="module" src="pages.js?v=5"></script>
 </body>
 </html>
