@@ -20,8 +20,9 @@ const q = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 
 /** One page's photos (or one category's), its menu photo, name, subtitle and group, written back into index.html. th: an id sets it, null drops it (the menu then shows the first photo);
     with cat it is that tab's own menu photo. No imgs: the photos stay (a page with tabs keeps them in its tabs).
-    hid: the hidden photos, kept in hid:[…] just before imgs, where the site never looks; [] drops the list. */
-export function editIndex(html, {proj, cat, imgs, hid, th, name, info, group}){
+    hid: the hidden photos, kept in hid:[…] just before imgs, where the site never looks; [] drops the list.
+    bio: a few lines shown under the heading, right after info (a line break is a new paragraph); '' drops it. */
+export function editIndex(html, {proj, cat, imgs, hid, th, name, info, bio, group}){
   const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
   if (at < 0) throw new Error(`no WORK line for ${proj}`);
   const target = cat ? lines.findIndex((l, i) => i > at && l.includes(`{name:${q(cat)},`)) : at;
@@ -32,6 +33,8 @@ export function editIndex(html, {proj, cat, imgs, hid, th, name, info, group}){
   if (info !== undefined) lines[target] = lines[target].replace(/\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `info:${q(info)}`);
   if (group) lines[at] = lines[at].replace(/\bgroup:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `group:${q(group)}`);
   const t = cat ? target : at;
+  if (bio !== undefined) { lines[t] = lines[t].replace(/, bio:'(?:[^'\\]|\\.)*'/, '');
+    if (bio) lines[t] = lines[t].replace(/\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, m => `${m}, bio:${q(bio).replace(/\n/g, '\\n')}`); }
   if (th === null) lines[t] = lines[t].replace(/\bth:'[^']*', /, '');
   else if (th) lines[t] = /\bth:'[^']*'/.test(lines[t]) ? lines[t].replace(/\bth:'[^']*'/, `th:${q(th)}`)
     : cat ? lines[t].replace(' imgs:[', ` th:${q(th)}, imgs:[`) : lines[t].replace(', info:', `, th:${q(th)}, info:`);

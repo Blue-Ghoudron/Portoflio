@@ -12,7 +12,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-N = len(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'photos.json'), encoding='utf-8')))  # real total
+N = len([r for r in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'photos.json'), encoding='utf-8')) if not r.get('hidden')])  # real total, without photos hidden in the page editor
 B = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8031/').rstrip('/') + '/'
 A = B + 'index.html#photography/archive'
 FX = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'fa')

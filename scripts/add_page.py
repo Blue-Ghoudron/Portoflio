@@ -137,8 +137,10 @@ def main():
         old_ids = [x or y for x, y in old_ids]
         hid = re.search(r'\bhid:\[(.*?)\]', line.group(0))  # hidden in tools/pages.html: they stay hidden, out of imgs
         hid = json.loads('[' + hid.group(1) + ']') if hid else []
+        bio = re.search(r"\bbio:'(?:[^'\\]|\\.)*'", line.group(0))  # the bio typed in tools/pages.html, kept as written
+        bio = bio.group(0) if bio else None
     else:
-        old_ids, hid = [], []
+        old_ids, hid, bio = [], [], None
     photos = [p for p in photos if p['id'] not in hid]; ids = [p['id'] for p in photos]
     name = a.name or old.get('name') or a.id.capitalize()
     group = a.group or old.get('group')
@@ -146,7 +148,7 @@ def main():
     th = a.th or (old.get('th') if old.get('th') in ids or (old.get('th') and old.get('th') not in old_ids) else None) or ids[0]
     dates = [p['date'] for p in photos if p['date']]
     info = a.info or old.get('info') or (date_range(dates) if dates else '')
-    entry = '    {' + ', '.join([f'id:{q(a.id)}'] + ([f'group:{q(group)}'] if group else []) + [f'name:{q(name)}', f'th:{q(th)}', f'info:{q(info)}'] + (['hid:' + json.dumps(hid, ensure_ascii=False).replace('","', '", "')] if hid else [])) + ', imgs:' + json.dumps(ids, ensure_ascii=False).replace('","', '", "') + '},\n'
+    entry = '    {' + ', '.join([f'id:{q(a.id)}'] + ([f'group:{q(group)}'] if group else []) + [f'name:{q(name)}', f'th:{q(th)}', f'info:{q(info)}'] + ([bio] if bio else []) + (['hid:' + json.dumps(hid, ensure_ascii=False).replace('","', '", "')] if hid else [])) + ', imgs:' + json.dumps(ids, ensure_ascii=False).replace('","', '", "') + '},\n'
     if line:
         html = html.replace(line.group(0), entry)
     else:

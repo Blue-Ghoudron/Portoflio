@@ -26,6 +26,15 @@ test('hidden photos: hid:[…] before imgs, the site still reads imgs; [] drops 
   assert.deepEqual(back.imgs, s.imgs); assert.equal(back.hid, undefined);
 });
 
+test("bio: set after info (quotes, line breaks), changed, dropped; a tab's own", () => {
+  const b = "It's green.\nSecond \\ paragraph", once = editIndex(html, {proj: 'soualem', bio: b});
+  assert.equal(proj(readWork(once), 'soualem').bio, b); assert.deepEqual(proj(readWork(once), 'soualem').imgs, proj(readWork(html), 'soualem').imgs);
+  assert.equal(proj(readWork(editIndex(once, {proj: 'soualem', bio: 'new'})), 'soualem').bio, 'new');
+  assert.equal(editIndex(once, {proj: 'soualem', bio: ''}), html);
+  const c = proj(readWork(html), 'casablanca').cats[0].name, w = proj(readWork(editIndex(html, {proj: 'casablanca', cat: c, bio: 'tab'})), 'casablanca');
+  assert.equal(w.cats[0].bio, 'tab'); assert.equal(w.bio, undefined);
+});
+
 test('menu photo added to a page that had none', () => {
   const j = readWork(html)[0].projects.find(p => p.imgs?.length > 2 && !p.th);  // any page still without one
   assert.equal(proj(readWork(editIndex(html, {proj: j.id, imgs: j.imgs, th: j.imgs[2]})), j.id).th, j.imgs[2]);

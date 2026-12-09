@@ -1,6 +1,6 @@
 // Page editor: arrange a page's photos by hand, then save straight into the site folder (Chrome/Edge).
 // The text edits live in pages-core.js; this file is the page and the file writing.
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject, slug } from './pages-core.js?v=3';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject, slug } from './pages-core.js?v=4';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
 
 const $ = s => document.querySelector(s), tiles = $('.tiles');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -26,7 +26,7 @@ function doUndo(){
     if (s.imgs) cur.imgs = s.imgs;
     if (s.hid) cur.hid = s.hid;
     if (s.groups) cur.groups = s.groups;
-    cur.th = s.th; cur.touched = s.touched; cur.info = s.pInfo; cur.group = s.pGroup;
+    cur.th = s.th; cur.touched = s.touched; cur.info = s.pInfo; cur.bio = s.bio; cur.group = s.pGroup;
     if (cur.p) {
       if (s.pName !== undefined) cur.p.name = s.pName;
       if (s.pGroup !== undefined) cur.p.group = s.pGroup;
@@ -111,9 +111,9 @@ function page(){
     const [sid, pid, cat] = k.split('|'), p = WORK.find(s => s.id === sid).projects.find(x => x.id === pid);
     const catObj = cat ? p.cats.find(c => c.name === cat) : null;
     // a page with tabs, opened as itself: its tabs (order, which one gives the menu photo), name, line and menu photo; its photos stay in the tabs
-    if (p.cats && !catObj) { edits.set(k, {sid, p, main: true, th: p.th, origTh: p.th, info: p.info || '', origInfo: p.info || '', group: p.group, origGroup: p.group, orig: p.cats.flatMap(c => [...c.imgs, ...(c.hid || []), ...(c.th ? [c.th] : [])]), touched: false}); return edits.get(k); }
+    if (p.cats && !catObj) { edits.set(k, {sid, p, main: true, th: p.th, origTh: p.th, info: p.info || '', origInfo: p.info || '', bio: p.bio || '', origBio: p.bio || '', group: p.group, origGroup: p.group, orig: p.cats.flatMap(c => [...c.imgs, ...(c.hid || []), ...(c.th ? [c.th] : [])]), touched: false}); return edits.get(k); }
     const imgs = catObj ? catObj.imgs : p.imgs, th = catObj ? catObj.th : p.th, hid = (catObj || p).hid || [];  // a tab has its own menu photo
-    edits.set(k, {sid, p, cat: cat || undefined, imgs: [...imgs], hid: [...hid], th, origTh: th, info: catObj ? (catObj.info || '') : (p.info || ''), origInfo: catObj ? (catObj.info || '') : (p.info || ''), group: p.group, origGroup: p.group, orig: [...imgs, ...hid], touched: false});
+    edits.set(k, {sid, p, cat: cat || undefined, imgs: [...imgs], hid: [...hid], th, origTh: th, info: catObj ? (catObj.info || '') : (p.info || ''), origInfo: catObj ? (catObj.info || '') : (p.info || ''), bio: (catObj || p).bio || '', origBio: (catObj || p).bio || '', group: p.group, origGroup: p.group, orig: [...imgs, ...hid], touched: false});
   }
   return edits.get(k);
 }
@@ -262,7 +262,7 @@ $('#rename').addEventListener('click', () => {
 });
 $('#editinfo').addEventListener('click', () => {
   const e = page(); if (e.selected || e.order) return;
-  $('#ival').value = e.info ?? '';
+  $('#ival').value = e.info ?? ''; $('#ibio').value = e.bio ?? '';
   const hasGrp = grouped(e.sid) && !e.cat;
   $('#igrpwrap').hidden = !hasGrp;
   if (hasGrp) {
@@ -275,9 +275,10 @@ $('#editinfo').addEventListener('click', () => {
 $('#infoform').addEventListener('submit', ev => {
   if (ev.submitter?.value !== 'ok') return;
   const e = page(), nextInfo = $('#ival').value.trim(), nextGrp = !$('#igrpwrap').hidden ? $('#igrp').value.trim() : e.group;
-  if (nextInfo === e.info && nextGrp === e.group) return;
+  const nextBio = $('#ibio').value.split('\n').map(l => l.trim()).filter(Boolean).join('\n');  // one paragraph per line, no empty ones
+  if (nextInfo === e.info && nextBio === e.bio && nextGrp === e.group) return;
   const k = $('#page').value;
-  snapshot(); e.info = nextInfo;
+  snapshot(); e.info = nextInfo; e.bio = nextBio;
   if (nextGrp && nextGrp !== e.group) { e.group = nextGrp; e.p.group = nextGrp; edits.delete('order|' + e.sid); options(); $('#page').value = k; }
   change();
 });
@@ -429,7 +430,7 @@ $('#save').addEventListener('click', async () => {
     }
     for (const d of deletedPages) html = deleteProject(html, d.sid, d.id);
     for (const s of WORK) for (const p of s.projects) if (p.cats) html = orderCats(html, p.id, p.cats.map(c => c.name));  // unchanged order: unchanged text
-    for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, hid: e.hid, th: e.th === e.origTh ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, group: e.group !== e.origGroup ? e.group : undefined});
+    for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, hid: e.hid, th: e.th === e.origTh ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, bio: e.bio !== e.origBio ? e.bio : undefined, group: e.group !== e.origGroup ? e.group : undefined});
     for (const [id, val] of Object.entries(labelEdits)) { if (val) lab[id] = val; else delete lab[id]; }
     // photos taken off a page (or a deleted page) and used nowhere else lose their caption, archive record and files
     const used = html.replace(/^const SELECTED = .*$/m, '');  // a starred photo is not "used": Selected work drops it below

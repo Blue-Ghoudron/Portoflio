@@ -124,6 +124,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .cat{font-family:"IBM Plex Mono",monospace;font-weight:400;font-size:clamp(22px,2.4vw,30px);letter-spacing:.04em;margin:64px 0 10px;scroll-margin-top:24px}
   .info+.cat{margin-top:8px}
   .cinfo{max-width:620px;color:var(--mute);font-size:14px;margin-bottom:22px}
+  .bio{max-width:620px;color:var(--soft);margin:-10px 0 28px}.bio p+p{margin-top:10px}  /* a page's or tab's bio, under its line (tools/pages.html: edit info) */
   .cat+.grid{margin-top:22px}
   .poster img{object-fit:contain;background:var(--card)}
   /* wall label under each photo, like the L'Boulevard prints: number, then file and camera line */
@@ -382,6 +383,7 @@ burger.onclick = () => setMenu(!document.getElementById('side').classList.contai
 
 const cap = (i, cam) => `<figcaption><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="cam">${(cam || '').replace(/^(.+? · .+?) · /, '$1<br>')}</span></figcaption>`;
 const grid = (p, imgs, lead = false) => `<div class="grid${p.poster ? ' poster' : ''}${imgs.length === 1 ? ' solo' : imgs.length <= 4 ? ' small' : ''}${lead && !p.poster && imgs.length >= 5 ? ' lead' : ''}">${imgs.map((f, i) => `<figure data-zoom data-cam="${LABELS[f] || ''}" tabindex="0" role="button" aria-label="Enlarge ${p.poster ? 'poster' : 'photo'} ${i + 1}"><img src="${F(f)}" alt="${p.name}, ${p.poster ? 'poster' : 'photo'} ${i + 1}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${p.poster ? '' : cap(i, LABELS[f])}</figure>`).join('')}</div>`;
+const bio = t => t ? `<div class="bio">${t.split('\n').map(l => `<p>${l.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c])}</p>`).join('')}</div>` : '';  // typed in the page editor: text, not HTML
 const toTop = n => n >= 15 ? '<button class="totop" type="button">↑ back to top</button>' : '';
 const pnav = (sec, p) => {
   const i = sec.projects.indexOf(p), prev = sec.projects[i - 1], next = sec.projects[i + 1];
@@ -509,7 +511,7 @@ function render(){
     view.innerHTML = p.boulevard
       // the exhibition's own pages run in a frame, so its rooms open here instead of leaving the portfolio
       ? `<section class="lbv"><iframe src="${LBV}${room ? room + '/' : ''}index.html" title="L'Boulevard exhibition"></iframe></section>`
-      : `<section class="proj"><h2>${p.name}</h2><p class="info">${p.info}</p><div class="tools"><p class="hint"><b>⤢</b> click any ${p.poster ? 'poster' : 'photo'} to enlarge</p>${p.poster ? '' : VT}</div>${p.cats ? p.cats.map(c => `<h3 class="cat" id="${tabId(c.name)}">${c.name}</h3>${c.info ? `<p class="cinfo">${c.info}</p>` : ''}${grid(p, c.imgs)}`).join('') : grid(p, p.imgs, true)}${toTop(p.cats ? p.cats.reduce((n, c) => n + c.imgs.length, 0) : p.imgs.length)}${pnav(sec, p)}</section>`;
+      : `<section class="proj"><h2>${p.name}</h2><p class="info">${p.info}</p>${bio(p.bio)}<div class="tools"><p class="hint"><b>⤢</b> click any ${p.poster ? 'poster' : 'photo'} to enlarge</p>${p.poster ? '' : VT}</div>${p.cats ? p.cats.map(c => `<h3 class="cat" id="${tabId(c.name)}">${c.name}</h3>${c.info ? `<p class="cinfo">${c.info}</p>` : ''}${bio(c.bio)}${grid(p, c.imgs)}`).join('') : grid(p, p.imgs, true)}${toTop(p.cats ? p.cats.reduce((n, c) => n + c.imgs.length, 0) : p.imgs.length)}${pnav(sec, p)}</section>`;
     setMenu(false);
   }
   const now = [sid, pid, room].join('/');  // the route without filters: the archive re-filtering is not a new page

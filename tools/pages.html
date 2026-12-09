@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Page editor</title>
 <link rel="stylesheet" href="tag.css">
-<link rel="stylesheet" href="pages.css?v=6">
+<link rel="stylesheet" href="pages.css?v=7">
 </head>
 <body>
 <!-- Private tool, linked from nowhere: arrange a page's photos by hand (order, remove, menu photo, featured, add from files).
@@ -46,6 +46,7 @@
 <dialog id="infodlg" aria-labelledby="infoh"><form method="dialog" id="infoform">
   <h2 id="infoh">Page details</h2>
   <label>line under the title <input id="ival" autocomplete="off" placeholder="e.g. American Arts Center · 16.05.2025"></label>
+  <label>bio <textarea id="ibio" rows="6" placeholder="optional: a few lines about this page. Each line is a paragraph."></textarea></label>
   <label id="igrpwrap">menu group <input id="igrp" list="groups" autocomplete="off"></label>
   <div class="row"><button type="button" id="delpage" class="danger">delete page</button><span class="spacer"></span><button value="cancel" formnovalidate>cancel</button><button value="ok" class="go">update</button></div>
 </form></dialog>
@@ -70,6 +71,6 @@
   </div>
   <div class="pv-stage"><button type="button" id="pv-p" aria-label="Previous">←</button><img id="pv-img" alt=""><button type="button" id="pv-n" aria-label="Next">→</button></div>
 </dialog>
-<script type="module" src="pages.js?v=6"></script>
+<script type="module" src="pages.js?v=7"></script>
 </body>
 </html>
