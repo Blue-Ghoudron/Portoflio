@@ -31,13 +31,17 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .logo:focus-visible::after{transform:none}
   @media (hover:hover) and (pointer:fine){.logo:hover::after{transform:none}}
   .tagline{display:block;margin-top:6px;color:var(--mute);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
-  .meta{margin:26px 0 30px;display:grid;gap:2px}
-  .meta a{font-size:13px;color:var(--mute);width:fit-content}
-  .meta a:hover,.meta button:hover{color:var(--ink)}
-  .meta button{font-size:13px;color:var(--mute);width:fit-content;margin-top:10px}
-  /* light/dark reads as a button, bordered like the exhibition's switch */
-  .meta #theme{margin-top:14px;padding:6px 12px;border:1px solid var(--dim);font-size:11px;letter-spacing:.2em;text-transform:uppercase;transition:color .2s,border-color .2s}
-  .meta #theme:hover{border-color:var(--ink)}
+  .meta{margin:20px 0 22px;display:grid;border-top:1px solid var(--line)}
+  .meta a,.meta #theme{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);transition:color .2s}
+  .meta a .ar{font-size:13px;line-height:1;color:var(--dim);transition:color .2s,transform .2s var(--ease-out)}
+  .meta a[aria-current],.meta a[aria-current] .ar{color:var(--ink)}
+  .meta #theme .tv{padding:2px 7px;border:1px solid var(--line);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);transition:color .2s,border-color .2s,background-color .2s}
+  @media (hover:hover) and (pointer:fine){
+    .meta a:hover,.meta #theme:hover{color:var(--ink)}
+    .meta a:hover .ar{color:var(--ink);transform:translate(2px,-2px)}
+    .meta a[href="#about"]:hover .ar{transform:translate(2px,2px)}
+    .meta #theme:hover .tv{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+  }
 
   .sec{border-top:1px solid var(--line)}
   .sec>.tog{width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 0 12px;font-size:30px;line-height:1;letter-spacing:-.02em}
@@ -87,7 +91,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   main{margin-left:400px;transition:margin-left .3s;padding:40px clamp(20px,4vw,64px) 80px;min-height:100vh}
 
   .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}  /* for screen readers only */
-  .meta a[aria-current]{color:var(--ink)}
 
   .about>p{max-width:560px;color:var(--soft);margin-bottom:16px}
   .about .photo{max-width:760px;margin:8px 0 28px}.about .photo img{display:block;width:100%;height:auto}
@@ -194,11 +197,11 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .burger{display:none}
   /* collapse: the side menu folds to a strip; its button is bordered like the light/dark one */
   .top{display:flex;justify-content:space-between;align-items:start;gap:12px}
-  .fold{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--dim);color:var(--mute);transition:color .2s,border-color .2s}
+  .fold{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);color:var(--mute);transition:color .2s,border-color .2s}
   .fold:hover{color:var(--ink);border-color:var(--ink)}
   .fold .ch{transform-box:fill-box;transform-origin:center;transition:transform .3s}
   /* the work list's title, quiet so the section names stay the big type */
-  .wh{margin:0 0 10px;font:400 11px/1 "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+  .wh{margin:0 0 8px;font:400 10px/1 "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
   /* minimised: a strip of every project's photo with its name in small type underneath */
   @media (min-width:821px){
     :root[data-nav="fold"] aside{width:144px;padding:28px 14px 32px}
@@ -230,8 +233,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     .tagline{display:none}
     .navbody{display:none}
     aside.menu .navbody{display:block;padding-bottom:32px}
-    .meta{margin:4px 0 16px}
-    .meta a,.meta #theme{min-height:44px;display:inline-flex;align-items:center}
+    .meta{margin:8px 0 18px}
+    .meta a,.meta #theme{min-height:44px}
     .vt button{min-height:44px;padding:10px 16px}
     .sel .all{min-height:44px;display:inline-flex;align-items:center}
     .about dd a{min-height:44px;display:inline-flex;align-items:center;border-bottom:0;text-decoration:underline;text-underline-offset:4px}
@@ -279,6 +282,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     .sel figure{animation-name:fade}
     .grid img,.grid figure:hover img.in{transform:none}
     .list .tabs a.tab::before{transition:none}
+    .meta a .ar{transition:none}
     .tlist,.tlist>div{transition:none}
     @starting-style{.lb.on .stage img{transform:none}}
   }
@@ -294,8 +298,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   </div>
   <div class="navbody" id="navbody">
     <nav class="meta mono" aria-label="About">
-      <a href="#about">about</a><a href="mailto:ghoujlamimohamed@gmail.com">email</a><a href="https://www.instagram.com/_skimart_/">instagram ↗</a>
-      <button id="theme" type="button"></button>
+      <a href="#about"><span>about</span><span class="ar" aria-hidden="true">↘</span></a>
+      <a href="mailto:ghoujlamimohamed@gmail.com"><span>email</span><span class="ar" aria-hidden="true">↗</span></a>
+      <a href="https://www.instagram.com/_skimart_/"><span>instagram</span><span class="ar" aria-hidden="true">↗</span></a>
+      <button id="theme" type="button"><span>theme</span><span class="tv"></span></button>
     </nav>
     <h2 class="wh" id="wh">Portfolio</h2>
     <nav id="work" aria-labelledby="wh"></nav>
@@ -621,7 +627,7 @@ view.addEventListener('load', e => {
 }, true);
 
 const themeBtn = document.getElementById('theme'), root = document.documentElement;
-const themeLabel = () => { const l = root.dataset.theme === 'light'; themeBtn.textContent = l ? 'dark' : 'light'; themeBtn.setAttribute('aria-label', `Switch to ${l ? 'dark' : 'light'} theme`); };
+const themeLabel = () => { const l = root.dataset.theme === 'light'; themeBtn.querySelector('.tv').textContent = l ? 'dark' : 'light'; themeBtn.setAttribute('aria-label', `Switch to ${l ? 'dark' : 'light'} theme`); };
 themeBtn.onclick = () => {
   root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
   document.body.dataset.lbv = root.dataset.theme;
