@@ -1,6 +1,6 @@
 """scripts/add_page.py on a throwaway copy of the site (the real one is never written). A page is re-exported
-without its starred photo and with a new menu photo: its "…" subtitle stays, the starred photo leaves Selected work
-and the disk, and the old menu photo's small copy goes.
+without its starred photo: its "…" subtitle and its menu-only photo stay, the starred photo leaves Selected work and
+the disk. Run again with a new menu photo: the menu-only photo's small copy goes.
 
     ~/.cache/orbit-render/v/bin/python -I tests/add_page_test.py
 """
@@ -25,22 +25,29 @@ pid, ids, line = next((m.group(1), ids, m.group(0)) for m in re.finditer(r"^    
                       for ids in [json.loads('[' + m.group(2).replace("'", '"') + ']')]
                       if all(i.startswith(m.group(1) + '-') for i in ids) and any(i in starred for i in ids)
                       and len([i for i in ids if i not in starred and i != menu(m.group(0), ids)]) >= 2)
-star, old_th = next(i for i in ids if i in starred), menu(line, ids)
-new_th = next(i for i in ids if i not in starred and i != old_th)
+star, only = next(i for i in ids if i in starred), f'{pid}-menuonly'  # a menu photo from a file: a small copy, no full one
+new_th = next(i for i in ids if i not in starred and i != menu(line, ids))
 
 tmp = tempfile.mkdtemp()
 try:
     site, exp = os.path.join(tmp, 'site'), os.path.join(tmp, 'exp')
     shutil.copytree(ROOT, site, ignore=lambda d, names: [n for n in names if n in ('.git', 'out', 'screens') or (n == 'boulevard' and d.endswith('assets'))])
-    # the subtitle in double quotes, as the editor or a hand edit can leave it
+    # the subtitle in double quotes, as the editor or a hand edit can leave it; the menu photo a menu-only one
     p = os.path.join(site, 'index.html'); h = open(p, encoding='utf-8').read()
-    h = h.replace(line, re.sub(r"""\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""", '''info:"Seamen's Test · 01.01.2026"''', line))
-    open(p, 'w', encoding='utf-8').write(h)
+    l2 = re.sub(r"""\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""", '''info:"Seamen's Test · 01.01.2026"''', line)
+    l2 = re.sub(r"th:'[^']*'", f"th:'{only}'", l2) if "th:'" in l2 else l2.replace(', info:', f", th:'{only}', info:", 1)
+    open(p, 'w', encoding='utf-8').write(h.replace(line, l2))
+    shutil.copy(os.path.join(site, 'assets/home/t', new_th + '.jpg') if os.path.exists(os.path.join(site, 'assets/home/t', new_th + '.jpg'))
+                else os.path.join(site, 'assets/archive/t', new_th + '.jpg'), os.path.join(site, 'assets/home/t', only + '.jpg'))
     os.makedirs(exp)
     for i in ids:  # IMG_<number>.jpg comes back as <page>-<number>, the same id
         if i != star: shutil.copy(os.path.join(ROOT, 'assets/home', i + '.jpg'), os.path.join(exp, 'IMG_' + i[len(pid) + 1:] + '.jpg'))
-    r = subprocess.run([sys.executable, '-I', os.path.join(site, 'scripts/add_page.py'), exp, pid, '--th', new_th, '--originals', exp], capture_output=True, text=True)
-    ok(r.returncode == 0, f'add_page.py failed: {r.stderr[-400:]}')
+    run = lambda *more: subprocess.run([sys.executable, '-I', os.path.join(site, 'scripts/add_page.py'), exp, pid, '--originals', exp, *more], capture_output=True, text=True)
+    r = run()
+    ok(r.returncode == 0, f'add_page.py with a menu-only photo failed: {r.stderr[-400:]}')
+    ok(f"th:'{only}'" in open(p, encoding='utf-8').read(), 'menu-only photo kept when re-run')
+    r = run('--th', new_th)
+    ok(r.returncode == 0, f'add_page.py --th failed: {r.stderr[-400:]}')
 
     h = open(p, encoding='utf-8').read()
     out = re.search(rf"^    \{{id:'{pid}'.*$", h, re.M).group(0)
@@ -52,10 +59,10 @@ try:
     ok(not [f for f in (f'assets/home/{star}.jpg', f'assets/home/t/{star}.jpg', f'assets/archive/t/{star}.jpg') if os.path.exists(os.path.join(site, f))], 'starred photo files deleted')
     ok(star not in {x['id'] for x in json.load(open(os.path.join(site, 'data/photos.json'), encoding='utf-8'))}, 'starred photo leaves the archive')
     ok(f"th:'{new_th}'" in out and os.path.exists(os.path.join(site, f'assets/home/t/{new_th}.jpg')), 'new menu photo and its small copy')
-    ok(old_th == star or not os.path.exists(os.path.join(site, f'assets/home/t/{old_th}.jpg')), f'old menu photo small copy deleted: {old_th}')
+    ok(not os.path.exists(os.path.join(site, f'assets/home/t/{only}.jpg')), 'old menu-only photo small copy deleted')
 finally:
     shutil.rmtree(tmp)
 
-print(f'{pid}: starred {star}, menu {old_th} -> {new_th}')
+print(f'{pid}: starred {star}, menu {only} -> {new_th}')
 print('FAILS:', FAILS or 'none')
 sys.exit(1 if FAILS else 0)

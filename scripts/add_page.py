@@ -170,7 +170,8 @@ def main():
 
     # menu thumb
     tt = os.path.join(HOME, 't', th + '.jpg')
-    if not os.path.exists(tt) or os.path.getmtime(os.path.join(HOME, th + '.jpg')) > os.path.getmtime(tt):
+    full = os.path.join(HOME, th + '.jpg')  # missing for a menu-only photo (tools/pages.html: menu photo from a file): its small copy stays
+    if os.path.exists(full) and (not os.path.exists(tt) or os.path.getmtime(full) > os.path.getmtime(tt)):
         im = Image.open(os.path.join(HOME, th + '.jpg')).convert('RGB'); im.thumbnail((192, 120), Image.LANCZOS)  # whole picture: the menu never crops
         im.save(tt, quality=82, optimize=True)
     old_th = old.get('th') or (old_ids[0] if old_ids else None)  # the previous menu photo's small copy, unless a menu still shows it

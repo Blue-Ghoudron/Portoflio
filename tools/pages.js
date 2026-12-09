@@ -69,7 +69,7 @@ $('#nsec').addEventListener('change', groupField);
 $('#newform').addEventListener('submit', ev => {
   if (ev.submitter?.value !== 'ok') return;
   const sec = WORK.find(s => s.id === $('#nsec').value), name = $('#nname').value.trim(), group = grouped(sec.id) ? $('#ngroup').value.trim() : '';
-  const taken = new Set(WORK.flatMap(s => [s.id, ...s.projects.map(p => p.id)]));
+  const taken = new Set([...WORK.flatMap(s => [s.id, ...s.projects.map(p => p.id)]), ...deletedPages.map(d => d.id)]);  // a deleted page's id is not reused: Save removes it, Undo brings it back
   let id = slug(name) || 'page'; for (let n = 2; taken.has(id); n++) id = `${slug(name) || 'page'}-${n}`;
   if (!name || (grouped(sec.id) && !group)) { ev.preventDefault(); $('#nerr').textContent = 'a name' + (grouped(sec.id) ? ' and a menu group' : '') + ', please'; return; }
   sec.projects.push({id, ...(group && {group}), name, info: $('#ninfo').value.trim(), ...(sec.projects.every(p => p.poster) && {poster: true}), imgs: [], fresh: true});

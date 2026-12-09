@@ -150,6 +150,14 @@ with sync_playwright() as p:
     ok(not pg.files, f'stale save wrote files: {list(pg.files)}')
     pg.close()
 
+    # the archive cannot be read at save time (the server stopped): refuse, never overwrite blind
+    pg = page(browser)
+    pg.unroute('**/data/*.json'); pg.route('**/data/*.json', lambda r: r.abort())
+    pg.click('.sheet figure[data-id=test-01]'); pg.check('#form input[name=genre][value=festival]')
+    pg.click('#save'); pg.wait_for_timeout(800)
+    ok('could not be read' in (pg.text_content('#errors') or '') and not pg.files, f'unreadable archive not refused: {pg.text_content("#errors")} {list(pg.files)}')
+    pg.close()
+
     browser.close()
 
 print('FAILS:', 'none' if not fails else '')

@@ -97,8 +97,8 @@ $('#save').onclick = async () => {
   $('#errors').innerHTML = errors.map(x => `<p>${esc(x)}</p>`).join('');
   if (errors.length) return;
   // add_page.py or the page editor may have saved since this page opened: writing our older copy would erase their photos
-  const now = await Promise.all(['photos', 'refs'].map(f => fetch(`../data/${f}.json`, {cache: 'no-store'}).then(r => r.text()).catch(() => opened[f])));
-  if (now[0] !== opened.photos || now[1] !== opened.refs) { $('#errors').innerHTML = '<p>Not saved: the archive changed since this page opened (a page was added or edited). Reload the page, then tag again.</p>'; return; }
+  const now = await Promise.all(['photos', 'refs'].map(f => fetch(`../data/${f}.json`, {cache: 'no-store'}).then(r => r.ok ? r.text() : null).catch(() => null)));  // unreadable counts as changed: never overwrite blind
+  if (now[0] !== opened.photos || now[1] !== opened.refs) { $('#errors').innerHTML = '<p>Not saved: the archive changed since this page opened (a page was added or edited), or could not be read. Reload the page, then tag again.</p>'; return; }
   const files = {'photos.json': photosJson(data.photos), 'refs.json': refsJson(data.refs)};
   // scripts/serve.py writes them in place (any browser, and the only way into a WSL folder); else Chrome/Edge's folder picker, else downloads
   const server = (await fetch('/__can-save', {cache: 'no-store'}).catch(() => ({}))).status === 204;

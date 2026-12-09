@@ -188,5 +188,20 @@ with sync_playwright() as p:
     ok(f"    {{id:'{other}'," in w4.get('index.html', ''), 'undone page delete is not saved')
     ok(not errs4, f'page errors: {errs4}')
 
+    # a new page deleted, then made again under the same name: it gets its own id, and Save keeps it (it used to crash)
+    pg5 = pg.context.browser.new_page(); pg5.add_init_script(FAKE_DIR); pg5.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg5.goto(B + 'tools/pages.html'); pg5.wait_for_selector('.tiles li')
+    def new_page():
+        pg5.click('#new'); pg5.select_option('#nsec', 'photography'); pg5.fill('#nname', 'Zz Again'); pg5.fill('#ngroup', 'Places'); pg5.click('#newdlg .go')
+        pg5.set_input_files('#files', files=[{'name': 'IMG_9999.jpg', 'mimeType': 'image/jpeg', 'buffer': open(os.path.join(ROOT, 'assets/home/soualem-9173.jpg'), 'rb').read()}])
+        pg5.wait_for_selector('.tiles li.new')
+    new_page(); pg5.click('#editinfo'); pg5.once('dialog', lambda d: d.accept()); pg5.click('#delpage')
+    new_page()
+    ok(pg5.input_value('#page') == 'photography|zz-again-2|', f'a deleted page id is not reused: {pg5.input_value("#page")}')
+    pg5.click('#save'); pg5.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+    ok(pg5.text_content('#errors') == '', 'save after delete + same name: ' + pg5.text_content('#errors'))
+    h5 = pg5.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+    ok("{id:'zz-again-2'," in h5 and "{id:'zz-again'," not in h5, 'only the new page is saved')
+
 print('FAILS:', FAILS or 'none')
 sys.exit(1 if FAILS else 0)
