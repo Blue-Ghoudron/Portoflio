@@ -256,13 +256,18 @@ with sync_playwright() as p:
     # a page with tabs, opened as itself: → moves a tab, undo puts it back; a tab's menu photo is its own; Save writes both, nothing else
     pg7 = pg.context.browser.new_page(); pg7.add_init_script(FAKE_DIR); pg7.route('**/__can-save', lambda r: r.fulfill(status=404))
     pg7.goto(B + 'tools/pages.html'); pg7.wait_for_selector('.tiles li')
-    main = pg7.eval_on_selector('#page', 'el => [...el.options].find(o => o.value.startsWith("photography|") && o.textContent.endsWith(" · all tabs"))?.value || ""')
-    ok(main, 'a photography page with tabs has an "all tabs" entry')
+    main = pg7.eval_on_selector('#page', 'el => [...el.options].find((o, i, a) => o.value.startsWith("photography|") && a[i + 1]?.textContent.includes("↳"))?.value || ""')
+    ok(main and '·' not in pg7.eval_on_selector('#page', f'el => el.querySelector(\'option[value="{main}"]\').textContent'), 'a page with tabs is listed by its name, its tabs under it (no "all tabs")')
     if main:
         sid, host, _ = main.split('|')
         before = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
         rd = 'h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }'
         w0 = pg7.evaluate(rd, before); p0 = next(p for s in w0 for p in s['projects'] if p['id'] == host); names0 = [c['name'] for c in p0['cats']]
+        # Layout: the tabs sit under their page; → moves one, undo puts it back
+        pg7.click('#laybtn'); tabs = lambda: [t.split(' · ')[0].replace('↳ ', '') for t in pg7.locator('.tiles li.tab .meta span').all_text_contents()]
+        ok(tabs() == names0, f'Layout shows the tabs under their page: {tabs()}')
+        pg7.click('.tiles li.tab >> nth=0 >> [data-a="right"]'); ok(tabs()[:2] == [names0[1], names0[0]], f'Layout → moves a tab: {tabs()}')
+        pg7.keyboard.press('Control+z'); ok(tabs() == names0, f'undo puts the tab back: {tabs()}')
         pg7.select_option('#page', main); pg7.wait_for_timeout(200)
         ok(pg7.locator('.tiles li').count() == len(names0) and pg7.is_hidden('label.add:not(#thadd)'), 'one tile per tab, no "add photos"')
         pg7.click('.tiles li[data-i="0"] [data-a="right"]')

@@ -53,7 +53,7 @@ function options(k = $('#page').value){
   const [a, b] = k.split('|'), s = WORK.find(x => x.id === a) || WORK.find(x => x.id === b) || WORK[0];
   $('#page').innerHTML = `<option value="selected|${s.id}" hidden>Selected work · ${esc(s.name)}</option><option value="order|${s.id}" hidden>Layout · ${esc(s.name)}</option>`
     + [...new Set(s.projects.map(p => p.group))].map(g => `<optgroup label="${esc(g || s.name)}">${s.projects.filter(p => p.group === g && !p.boulevard).flatMap(p => p.cats
-    ? [`<option value="${s.id}|${p.id}|">${esc(p.name)} · all tabs</option>`, ...p.cats.map(c => `<option value="${s.id}|${p.id}|${esc(c.name)}">${esc(p.name)} · ${esc(c.name)}</option>`)]
+    ? [`<option value="${s.id}|${p.id}|">${esc(p.name)}</option>`, ...p.cats.map(c => `<option value="${s.id}|${p.id}|${esc(c.name)}">\u00a0\u00a0↳ ${esc(c.name)}</option>`)]
     : [`<option value="${s.id}|${p.id}|">${esc(p.name)}</option>`]).join('')}</optgroup>`).join('');
   $('#page').value = [...$('#page').options].some(o => o.value === k) ? k : `selected|${s.id}`;
   $('#secs').innerHTML = WORK.map(x => `<button type="button" data-sid="${x.id}" aria-pressed="${x === s}">${esc(x.name)}</button>`).join('');
@@ -104,7 +104,7 @@ const chosen = sid => { const k = 'selected|' + sid;
   return edits.get(k); };
 const owner = id => WORK.flatMap(s => s.projects).find(p => (p.imgs || (p.cats || []).flatMap(c => c.imgs)).includes(id))?.name;
 
-// page order: a section's pages in their menu groups, as the menu shows them; ← → moves a page inside its group, ↑ ↓ a whole group
+// page order (Layout): a section's pages in their menu groups, a page's series in a row under it, as the menu shows them; ← → moves a page inside its group, ↑ ↓ a whole group
 const ordering = sid => { const k = 'order|' + sid, ps = WORK.find(s => s.id === sid).projects;
   if (!edits.has(k)) edits.set(k, {order: true, sid, p: {}, groups: [...new Set(ps.map(p => p.group))].map(g => ({name: g, ids: ps.filter(p => p.group === g).map(p => p.id)})), touched: false});
   return edits.get(k); };
@@ -148,7 +148,10 @@ function draw(focus){
     tiles.innerHTML = e.groups.map((g, gi) => (g.name ? `<li class="ghead" data-i="g${gi}"><b>${esc(g.name)}</b><button data-a="up" aria-label="Move ${esc(g.name)} up">↑</button><button data-a="down" aria-label="Move ${esc(g.name)} down">↓</button></li>` : '')
       + g.ids.map((id, i) => { const p = proj(id); return `<li draggable="true" data-i="${gi}.${i}"><img draggable="false" src="${esc(menuSrc(p.th || (p.imgs || p.cats[0].imgs)[0]))}" alt="" loading="lazy">
       <div class="meta"><b>${String(++n).padStart(2, '0')}</b><span>${esc(p.name)}</span></div>
-      <div class="tools"><button data-a="left" aria-label="Move ${esc(p.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(p.name)} later">→</button></div></li>`; }).join('')).join('');
+      <div class="tools"><button data-a="left" aria-label="Move ${esc(p.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(p.name)} later">→</button></div></li>`
+      + (p.cats ? `<li class="series"><ul>` : '') + (p.cats || []).map((c, ci) => `<li class="tab" data-i="t${gi}-${i}.${ci}"><img draggable="false" src="${esc(menuSrc(tabTh(c)))}" alt="Open ${esc(c.name)}" loading="lazy">
+      <div class="meta" title="${esc(c.name)} · ${c.imgs.length} photos"><span>↳ ${esc(c.name)} · ${c.imgs.length}</span></div>
+      <div class="tools"><button data-a="left" aria-label="Move ${esc(c.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(c.name)} later">→</button></div></li>`).join('') + (p.cats ? '</ul></li>' : ''); }).join('')).join('');
   } else if (e.main) {  // one tile per tab, keyed by its place; the picture opens the tab
     options();  // the list shows the tabs in their new order
     tiles.innerHTML = e.p.cats.map((c, i) => `<li draggable="true" data-i="${i}"><img draggable="false" src="${esc(menuSrc(tabTh(c)))}" alt="Open ${esc(c.name)}" loading="lazy">
@@ -195,6 +198,11 @@ tiles.addEventListener('click', ev => {
   const hl = ev.target.closest('li[data-h]');
   if (hl) { const b = ev.target.closest('button'), e = page(), j = +hl.dataset.h, id = e.hid[j]; if (!b) return;  // a hidden photo: show it again (at the end) or remove it
     snapshot(); e.hid.splice(j, 1); if (b.dataset.a === 'show') e.imgs.push(id); return change(); }
+  const tl = ev.target.closest('li.tab');
+  if (tl) { const e = page(), [k, ci] = tl.dataset.i.slice(1).split('.'), [g, i] = k.split('-').map(Number), p = WORK.find(s => s.id === e.sid).projects.find(x => x.id === e.groups[g].ids[i]), b = ev.target.closest('button');  // a tab in Layout
+    if (b) return move(+ci, +ci + (b.dataset.a === 'left' ? -1 : 1), b.dataset.a, p.cats, 't' + k);
+    if (ev.target.tagName === 'IMG') { options(`${e.sid}|${p.id}|${p.cats[ci].name}`); draw(); }
+    return; }
   if (!ev.target.closest('button') && ev.target.tagName === 'IMG' && !page().order) {
     const li = ev.target.closest('li'); if (li) openPreview(+li.dataset.i);
     return;
@@ -219,7 +227,7 @@ tiles.addEventListener('click', ev => {
 let dragFrom = null;
 tiles.addEventListener('dragstart', ev => { const li = ev.target.closest('li'); dragFrom = li.dataset.i; li.classList.add('drag'); ev.dataTransfer.effectAllowed = 'move'; });
 tiles.addEventListener('dragover', ev => {
-  const li = ev.target.closest('li[data-i]'); if (!li || dragFrom === null) return;
+  const li = ev.target.closest('li[data-i]:not(.tab)'); if (!li || dragFrom === null) return;  // a series moves with its arrows only
   ev.preventDefault(); tiles.querySelectorAll('.over').forEach(x => x.classList.remove('over')); li.classList.add('over');
 });
 tiles.addEventListener('drop', ev => { ev.preventDefault(); const li = ev.target.closest('li[data-i]'); if (li && dragFrom !== null) {
