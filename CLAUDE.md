@@ -1,4 +1,4 @@
-/# CLAUDE.md
+# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -16,7 +16,7 @@ Always serve over http, not `file://`: the homepage reads the L'Boulevard iframe
 ~/.venvs/playwright/bin/python -I tests/flow.py [base-url]    # default http://localhost:8026/; exit 1 + FAILS list on any break
 ```
 
-`tests/flow.py` clicks every menu link, the CTA, About, logo, burger, theme switch and photo viewer, every room inside the L'Boulevard frame, and every Boulevard page's nav, theme and handles, at 390, 820 and 1440 px. Run it before saying a page change is done. Archive (F.A) checks: `node --test 'tests/*.test.mjs'` (filter logic + real data), `tests/fa_archive.py` and `tests/fa_tag.py` (Playwright, on the fake photos in `tests/fixtures/fa/`; same `[base-url]` argument). Other checks are `tests/pf-qsm.<n>_*.py` (one per beads task); their reports are in `docs/reports/`. Screenshots go to the gitignored `tests/out/` and `tests/screens/`.
+`tests/flow.py` clicks every menu link, the CTA, About, logo, burger, theme switch and photo viewer, every room inside the L'Boulevard frame, and every Boulevard page's nav, theme and handles, at 390, 820 and 1440 px. Run it before saying a page change is done. Archive (F.A) checks: `node --test 'tests/*.test.mjs'` (filter logic + real data), `tests/fa_archive.py` and `tests/fa_tag.py` (Playwright, on the fake photos in `tests/fixtures/fa/`; same `[base-url]` argument). `scripts/add_page.py`: `~/.cache/orbit-render/v/bin/python -I tests/add_page_test.py` (runs it on a throwaway copy of the site). Other checks are `tests/pf-qsm.<n>_*.py` (one per beads task); their reports are in `docs/reports/`. Screenshots go to the gitignored `tests/out/` and `tests/screens/`.
 
 
 ## Architecture
@@ -54,4 +54,4 @@ Never touch `Band/screenshots/`. The photo sources in `C:\Users\ghouj\SKIMART` (
 - Name every subagent or session after its task, e.g. `pf-qsm.4 Accessibility audit`.
 - Specs go in `docs/specs/YYYY-MM-DD-<topic>.md` and are written before building.
 - Order: plan → the user approves → implement → review → PR. Never merge without asking.
-- Branches: `Portfolio` is the live branch (GitHub Pages; formerly `Portoflio-Branch`, merged into `main` by PR #2). Worktrees: `Portoflio` (main folder) on `Portfolio`, `Portoflio-claude` on `claude` (Claude's), `Portoflio-agy` on `agy-review` (Antigravity's). Finished work is pushed to `Portfolio` as a fast-forward, only after serving it locally (`scripts/serve.py`) and checking it in the browser. `Test-Fix` is only for test runs and fix passes. Feature branches (e.g. `Filter-Ability`) branch off `Portfolio`. Several Claude sessions often work in this folder at once: check `git status` before committing, and don't switch branches under another session's feet.
+- Branches: `Portfolio` is the live branch (GitHub Pages; formerly `Portoflio-Branch`, merged into `main` by PR #2). Worktrees: `Portoflio` (main folder) on `Portfolio`, `Portoflio-claude` on `Claude-Edits` (Claude's), `Portoflio-agy` on `agy-edits` (Antigravity's; `agy-review` is kept for its reviews). Finished work is pushed to `Portfolio` as a fast-forward, only after serving it locally (`scripts/serve.py`) and checking it in the browser. `Test-Fix` is only for test runs and fix passes. Feature branches (e.g. `Filter-Ability`) branch off `Portfolio`. Several Claude sessions often work in this folder at once: check `git status` before committing, and don't switch branches under another session's feet.

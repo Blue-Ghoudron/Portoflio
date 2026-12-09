@@ -132,7 +132,7 @@ def check_assets(work):
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     used = {i for s in work for p in s["projects"] for i in p["imgs"]}
     for i in sorted(used - files): err("WORK array", "-", f"image id {i} has no file assets/home/{i}.jpg")
-    # a file is used if its name appears anywhere in index.html (s23 is used by the home view, outside WORK)
+    # a file is used if its name appears anywhere in index.html
     unused = sorted(f for f in files - used if f not in html)
     return len(used), len(files), unused
 

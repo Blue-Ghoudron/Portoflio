@@ -150,5 +150,58 @@ with sync_playwright() as p:
     ok('assets/home/t/jazz-5555.jpg' in w3 and 'assets/home/jazz-5555.jpg' not in w3 and 'assets/archive/t/jazz-5555.jpg' not in w3, f'only the menu copy written: {sorted(w3)}')
     ok('jazz-5555' not in w3.get('data/photos.json', '') and 'jazz-5555' not in w3.get('assets/home/labels.js', ''), 'no archive record or caption')
 
+    # a caption typed with " and \ keeps labels.js valid; a starred photo taken off its page leaves Selected work, the archive and the disk;
+    # the old menu photo's small copy goes; a deleted page comes back with undo
+    pg4 = pg.context.browser.new_page(); pg4.add_init_script(FAKE_DIR); pg4.route('**/__can-save', lambda r: r.fulfill(status=404))
+    errs4 = []; pg4.on('pageerror', lambda e: errs4.append(str(e)))
+    # the pages come from the site as it is now: one photography page holding a starred photo, and another to delete
+    starred = json.loads(re.search(r'^const SELECTED = (\{.*\});$', html, re.M).group(1))['photography']
+    menu = lambda l, ids: (re.search(r"th:'([^']+)'", l) or [None, ids[0]])[1]  # the menu shows th, else the first photo
+    pages4 = [(m.group(1), json.loads('[' + m.group(2).replace("'", '"') + ']'), m.group(0)) for m in re.finditer(r"^    \{id:'([^']+)'.*?imgs:\[(.*?)\].*$", sec, re.M)]
+    pid, ids4, line4 = next((i, ids, l) for i, ids, l in pages4 if any(x in starred for x in ids) and len(set(ids) - set(starred) - {menu(l, ids)}) >= 2)
+    other = next(i for i, ids, l in pages4 if i != pid)
+    star, old_th = next(x for x in ids4 if x in starred), menu(line4, ids4)
+    pg4.goto(B + 'tools/pages.html'); pg4.wait_for_selector('.tiles li'); pg4.select_option('#page', f'photography|{pid}|'); pg4.wait_for_timeout(200)
+    cap_i = next(n for n, i in enumerate(ids4) if i not in starred and i != old_th)
+    th_i = next(n for n, i in enumerate(ids4) if i not in starred and i != old_th and n != cap_i)
+    pg4.click(f'.tiles li[data-i="{cap_i}"] img'); pg4.wait_for_selector('#preview[open]')
+    pg4.once('dialog', lambda d: d.accept('Live at "Casa" \\ night')); pg4.click('#pv-capbtn'); pg4.click('#pv-x')
+    pg4.click(f'.tiles li[data-i="{th_i}"] [data-a="th"]')
+    pg4.click(f'.tiles li[data-i="{ids4.index(star)}"] [data-a="x"]')
+    pg4.select_option('#page', f'photography|{other}|'); pg4.wait_for_timeout(200)
+    pg4.click('#editinfo'); pg4.once('dialog', lambda d: d.accept()); pg4.click('#delpage')
+    ok(pg4.locator(f'#page option[value="photography|{other}|"]').count() == 0, 'deleted page leaves the list')
+    pg4.click('#undo')
+    ok(pg4.locator(f'#page option[value="photography|{other}|"]').count() == 1, 'undo brings a deleted page back')
+    pg4.click('#save'); pg4.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+    ok(pg4.text_content('#errors') == '', 'caption/star save error: ' + pg4.text_content('#errors'))
+    w4, removed4 = pg4.evaluate("""async () => { const t = {}; for (const [k, v] of Object.entries(__fs.writes)) t[k] = typeof v === 'string' ? v : 'blob'; return [t, __fs.removed]; }""")
+    lab4 = w4.get('assets/home/labels.js', '')
+    body = lab4[lab4.index('const LABELS = {') + 16:lab4.rindex('}')].strip().split('\n')
+    ok(all(re.fullmatch(r'"[^"\\]+": "[^"\\]*",?', l) for l in body), 'labels.js stays valid with a typed " or \\')
+    ok(f'"{ids4[cap_i]}": "Live at “Casa” / night"' in lab4, 'typed caption saved, quotes made safe')
+    sel4 = json.loads(re.search(r'^const SELECTED = (\{.*\});$', w4.get('index.html', ''), re.M).group(1))
+    ok(star not in sel4['photography'], f'removed starred photo leaves Selected work: {star}')
+    ok(star not in {r['id'] for r in json.loads(w4.get('data/photos.json', '[]'))}, 'removed starred photo leaves the archive')
+    ok(f'assets/home/{star}.jpg' in removed4, f'removed starred photo file deleted: {removed4}')
+    ok(old_th == star or f'assets/home/t/{old_th}.jpg' in removed4, f'old menu photo small copy deleted: {removed4}')
+    ok(f"    {{id:'{other}'," in w4.get('index.html', ''), 'undone page delete is not saved')
+    ok(not errs4, f'page errors: {errs4}')
+
+    # a new page deleted, then made again under the same name: it gets its own id, and Save keeps it (it used to crash)
+    pg5 = pg.context.browser.new_page(); pg5.add_init_script(FAKE_DIR); pg5.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg5.goto(B + 'tools/pages.html'); pg5.wait_for_selector('.tiles li')
+    def new_page():
+        pg5.click('#new'); pg5.select_option('#nsec', 'photography'); pg5.fill('#nname', 'Zz Again'); pg5.fill('#ngroup', 'Places'); pg5.click('#newdlg .go')
+        pg5.set_input_files('#files', files=[{'name': 'IMG_9999.jpg', 'mimeType': 'image/jpeg', 'buffer': open(os.path.join(ROOT, 'assets/home/soualem-9173.jpg'), 'rb').read()}])
+        pg5.wait_for_selector('.tiles li.new')
+    new_page(); pg5.click('#editinfo'); pg5.once('dialog', lambda d: d.accept()); pg5.click('#delpage')
+    new_page()
+    ok(pg5.input_value('#page') == 'photography|zz-again-2|', f'a deleted page id is not reused: {pg5.input_value("#page")}')
+    pg5.click('#save'); pg5.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+    ok(pg5.text_content('#errors') == '', 'save after delete + same name: ' + pg5.text_content('#errors'))
+    h5 = pg5.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+    ok("{id:'zz-again-2'," in h5 and "{id:'zz-again'," not in h5, 'only the new page is saved')
+
 print('FAILS:', FAILS or 'none')
 sys.exit(1 if FAILS else 0)

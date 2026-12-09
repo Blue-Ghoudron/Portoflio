@@ -11,7 +11,7 @@ export const load = () => data ||= Promise.all(['taxonomy', 'refs', 'photos', 's
     const d = {taxonomy, refs, photos, series}, errors = validate(d);
     if (errors.length) console.warn('archive data:\n' + errors.join('\n'));
     return d;
-  });
+  }).catch(e => { data = null; throw e; });  // a failed load (a phone losing signal) is tried again next time, not kept
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const label = (d, f, id) => f === 'year' ? id : (d.refs[REF[f]] || []).find(x => x.id === id)?.label ?? id;

@@ -138,6 +138,26 @@ with sync_playwright() as p:
     ok(sorted(pg.evaluate('window.__writes')) == ['photos.json', 'refs.json'], f'pf-coe.11 right folder: {pg.evaluate("window.__writes")}')
     pg.close()
 
+    # the archive changed on disk after the page opened (add_page.py ran): saving the old copy would erase those photos
+    pg = page(browser)
+    newer = open(os.path.join(FX, 'photos.json'), encoding='utf-8').read().replace('\n]', ',\n{"id":"casa-1"}\n]')
+    pg.unroute('**/data/*.json')
+    pg.route('**/data/*.json', lambda r: r.fulfill(status=200, content_type='application/json',
+             body=newer if 'photos.json' in r.request.url else open(os.path.join(FX, r.request.url.split('?')[0].rsplit('/', 1)[1]), encoding='utf-8').read()))
+    pg.click('.sheet figure[data-id=test-01]'); pg.check('#form input[name=genre][value=festival]')
+    pg.click('#save'); pg.wait_for_timeout(800)
+    ok('changed since this page opened' in (pg.text_content('#errors') or ''), f'stale save not refused: {pg.text_content("#errors")}')
+    ok(not pg.files, f'stale save wrote files: {list(pg.files)}')
+    pg.close()
+
+    # the archive cannot be read at save time (the server stopped): refuse, never overwrite blind
+    pg = page(browser)
+    pg.unroute('**/data/*.json'); pg.route('**/data/*.json', lambda r: r.abort())
+    pg.click('.sheet figure[data-id=test-01]'); pg.check('#form input[name=genre][value=festival]')
+    pg.click('#save'); pg.wait_for_timeout(800)
+    ok('could not be read' in (pg.text_content('#errors') or '') and not pg.files, f'unreadable archive not refused: {pg.text_content("#errors")} {list(pg.files)}')
+    pg.close()
+
     browser.close()
 
 print('FAILS:', 'none' if not fails else '')

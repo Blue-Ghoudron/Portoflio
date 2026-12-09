@@ -4,14 +4,14 @@ import { validate, slugify, photosJson, refsJson } from '../assets/archive/core.
 
 const $ = s => document.querySelector(s), sheet = $('.sheet'), form = $('#form');
 const LISTS = {location: 'locations', city: 'cities', client: 'clients', event: 'events', artist: 'artists'};
-let data, sel = new Set(), dirty = false, dir = null;
+let data, sel = new Set(), dirty = false, dir = null, opened = {};  // opened: photos/refs as read, to catch a save made elsewhere since
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const chosen = () => data.photos.filter(p => sel.has(p.id));
 const changed = () => { dirty = true; $('#status').textContent = 'unsaved changes'; drawSheet(); drawForm(); };
 
 data = Object.fromEntries(await Promise.all(['taxonomy', 'refs', 'photos', 'series']
-  .map(f => fetch(`../data/${f}.json`, {cache: 'no-store'}).then(r => r.json()).then(j => [f, j]))));
+  .map(f => fetch(`../data/${f}.json`, {cache: 'no-store'}).then(r => r.text()).then(t => { opened[f] = t; return [f, JSON.parse(t)]; }))));
 drawSheet(); drawForm();
 
 function drawSheet(){
@@ -96,6 +96,9 @@ $('#save').onclick = async () => {
   const errors = validate(data);
   $('#errors').innerHTML = errors.map(x => `<p>${esc(x)}</p>`).join('');
   if (errors.length) return;
+  // add_page.py or the page editor may have saved since this page opened: writing our older copy would erase their photos
+  const now = await Promise.all(['photos', 'refs'].map(f => fetch(`../data/${f}.json`, {cache: 'no-store'}).then(r => r.ok ? r.text() : null).catch(() => null)));  // unreadable counts as changed: never overwrite blind
+  if (now[0] !== opened.photos || now[1] !== opened.refs) { $('#errors').innerHTML = '<p>Not saved: the archive changed since this page opened (a page was added or edited), or could not be read. Reload the page, then tag again.</p>'; return; }
   const files = {'photos.json': photosJson(data.photos), 'refs.json': refsJson(data.refs)};
   // scripts/serve.py writes them in place (any browser, and the only way into a WSL folder); else Chrome/Edge's folder picker, else downloads
   const server = (await fetch('/__can-save', {cache: 'no-store'}).catch(() => ({}))).status === 204;
@@ -117,6 +120,7 @@ $('#save').onclick = async () => {
     const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([text], {type: 'application/json'})), download: name});
     a.click(); URL.revokeObjectURL(a.href);
   }
+  if (server || window.showDirectoryPicker) { opened.photos = files['photos.json']; opened.refs = files['refs.json']; }
   dirty = false; $('#status').textContent = server || window.showDirectoryPicker ? 'saved' : 'downloaded: put both files in data/';
 };
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });

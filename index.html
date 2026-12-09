@@ -70,9 +70,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .list a:hover .go{color:var(--ink);transform:translate(2px,2px)}
   .list a[aria-current]{color:var(--ink)}
   .list a[aria-current] .no{color:var(--ink)}
-  .list .grp{color:var(--dim);font-size:11px;letter-spacing:.08em;margin:10px 0 2px -2px}
-  .list .grp:first-child{margin-top:0}
-  .list .ext{color:var(--dim);font-size:11px}
 
   main{margin-left:400px;transition:margin-left .3s;padding:40px clamp(20px,4vw,64px) 80px;min-height:100vh}
 
@@ -296,7 +293,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   <footer><span id="lb-c"></span> <a id="lb-from" hidden></a></footer>
 </div>
 
-<script src="assets/home/labels.js?v=8e4a26af"></script>
+<script src="assets/home/labels.js?v=7ff9fa6e"></script>
 <script>
 const F = f => 'assets/home/' + f + '.jpg';
 const LBV = "assets/boulevard/";
@@ -551,7 +548,7 @@ document.getElementById('lb-x').onclick = closeLb;
 document.getElementById('lb-from').onclick = closeLb;
 document.getElementById('lb-p').onclick = e => { e.stopPropagation(); show(at - 1); };
 document.getElementById('lb-n').onclick = e => { e.stopPropagation(); show(at + 1); };
-const pan = e => { const r = lbi.getBoundingClientRect(), b = lbs.getBoundingClientRect();
+const pan = e => { const b = lbs.getBoundingClientRect();
   const x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
   lbi.style.transform = `scale(2) translate(${-x * 50}%, ${-y * 50}%)`; };
 lbs.addEventListener('click', e => { if (e.target.closest('.nav')) return;
