@@ -38,7 +38,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   /* light/dark reads as a button, bordered like the exhibition's switch */
   .meta #theme{margin-top:14px;padding:6px 12px;border:1px solid var(--dim);font-size:11px;letter-spacing:.2em;text-transform:uppercase;transition:color .2s,border-color .2s}
   .meta #theme:hover{border-color:var(--ink)}
-  body.lbv-on #theme{display:none}  /* the exhibition has its own switch */
 
   .sec{border-top:1px solid var(--line)}
   .sec>.tog{width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 0 12px;font-size:30px;line-height:1;letter-spacing:-.02em}
@@ -72,10 +71,18 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .list a[aria-current] .no{color:var(--ink)}
   /* a page's tabs (Casablanca: Casaverde, Sidi Maarouf; L'Boulevard's rooms) under its row, lined up with the page name */
   .list ul.tabs{padding:4px 0 8px;border-bottom:1px solid var(--line)}
-  .list .tabs a.tab{display:grid;grid-template-columns:1fr 48px;gap:10px;align-items:center;padding:4px 24px 4px 28px;border:0;font-size:12px;letter-spacing:.04em;color:var(--dim)}
+  .list .tabs a.tab{display:grid;grid-template-columns:1fr 48px;gap:10px;align-items:center;padding:4px 24px 4px 28px;border:0;font-size:12px;letter-spacing:.04em;color:var(--dim);transition:color .2s}
+  .list .tabs a.tab::before{content:"";position:absolute;left:16px;top:6px;bottom:6px;width:2px;background:var(--ink);transform:scaleY(0);transition:transform .25s var(--ease-out)}
   .list .tabs a.tab .th{width:48px;height:30px}  /* half the page's own, right under it; whole picture, as there */
-  .list .tabs a.tab span::before{content:'↳ ';color:var(--line)}
+  .list .tabs a.tab span::before{content:'↳ ';color:var(--line);transition:color .2s}
   .list .tabs a.tab:hover,.list .tabs a.tab[aria-current]{color:var(--ink)}
+  .list .tabs a.tab[aria-current]::before{transform:scaleY(1)}
+  .list .tabs a.tab[aria-current] span::before{color:var(--ink)}
+  .tlist{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease-out)}
+  .psec.open>.tlist{grid-template-rows:1fr}
+  .tlist>div{overflow:hidden;visibility:hidden;transition:visibility .3s}
+  .psec.open>.tlist>div{visibility:visible}
+  .sec:not(.open) .tlist>div,.gsec:not(.open) .tlist>div{visibility:hidden}
 
   main{margin-left:400px;transition:margin-left .3s;padding:40px clamp(20px,4vw,64px) 80px;min-height:100vh}
 
@@ -208,6 +215,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     :root[data-nav="fold"] .list a .th{order:2;width:100%;height:56px;justify-self:start}
     :root[data-nav="fold"] .list a.pst .th{width:56px;height:70px;justify-self:start}
     :root[data-nav="fold"] .list a .nm{order:3;font-size:10px;line-height:1.25}
+    :root[data-nav="fold"] .list .tabs a.tab::before{left:-8px}
     :root[data-nav="fold"] .fold .ch{transform:scaleX(-1)}
     :root[data-nav="fold"] main{margin-left:144px}
   }
@@ -270,6 +278,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   @media (prefers-reduced-motion:reduce){
     .sel figure{animation-name:fade}
     .grid img,.grid figure:hover img.in{transform:none}
+    .list .tabs a.tab::before{transition:none}
+    .tlist,.tlist>div{transition:none}
     @starting-style{.lb.on .stage img{transform:none}}
   }
 </style>
@@ -359,7 +369,7 @@ let no = 0;
 const row = (name, th, extra = '') => `<span class="no">${String(++no).padStart(2, '0')}</span><span class="nm">${name}${extra}</span>${th ? `<img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy">` : '<span class="th"></span>'}<span class="go" aria-hidden="true">↘</span>`;
 const tabId = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');  // #photography/casablanca/sidi-maarouf
 const tab = (href, name, th) => `<li><a class="tab" href="${href}"><span>${name}</span><img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy"></a></li>`;  // L'Boulevard's rooms: t/boulevard-<room>.jpg
-const item = (s, p) => `<li><a href="#${s.id}/${p.id}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th === 'none' ? '' : p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a>${p.cats || p.doors ? `<ul class="tabs">${(p.cats || []).map(c => tab(`#${s.id}/${p.id}/${tabId(c.name)}`, c.name, c.th || c.imgs[0])).join('')}${(p.doors || []).map(([name, dir]) => tab(`#${s.id}/${p.id}/${dir}`, name, `boulevard-${dir.toLowerCase()}`)).join('')}</ul>` : ''}</li>`;
+const item = (s, p) => `<li${p.cats || p.doors ? ' class="psec"' : ''}><a href="#${s.id}/${p.id}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th === 'none' ? '' : p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a>${p.cats || p.doors ? `<div class="tlist"><div><ul class="tabs">${(p.cats || []).map(c => tab(`#${s.id}/${p.id}/${tabId(c.name)}`, c.name, c.th || c.imgs[0])).join('')}${(p.doors || []).map(([name, dir]) => tab(`#${s.id}/${p.id}/${dir}`, name, `boulevard-${dir.toLowerCase()}`)).join('')}</ul></div></div>` : ''}</li>`;
 const toggle = (id, label, n, cls) => `<button class="tog ${cls}" aria-expanded="false" aria-controls="${id}"><span>${label}<span class="n mono">${n}</span></span><span class="pm" aria-hidden="true">+</span></button>`;
 const ARCHIVE_IN_MENU = false;  // the archive still works at #photography/archive; true puts its row back in the menu
 nav.innerHTML = WORK.map(s => {
@@ -376,11 +386,18 @@ nav.innerHTML = WORK.map(s => {
     <div class="list" id="l-${s.id}"><div><ul class="mono">${arch}${body}</ul></div></div></div>`;
 }).join('');
 
-const setOpen = (el, open) => { el.classList.toggle('open', open); el.querySelector(':scope>.tog').setAttribute('aria-expanded', open); };
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const setOpen = (el, open) => { el.classList.toggle('open', open); el.querySelector(':scope>.tog')?.setAttribute('aria-expanded', open); };
 nav.addEventListener('click', e => {
   const b = e.target.closest('.tog'); if (b) setOpen(b.parentElement, !b.parentElement.classList.contains('open'));
+  const pa = e.target.closest('.psec > a');
+  if (pa && pa.hash === location.hash) setOpen(pa.parentElement, !pa.parentElement.classList.contains('open'));
   const t = e.target.closest('a.tab');  // the tab already in the address: no hashchange, so scroll back to it here
-  if (t && t.hash === location.hash) { document.getElementById(t.hash.split('/')[2])?.scrollIntoView(); setMenu(false); }
+  if (t && t.hash === location.hash) {
+    const target = document.getElementById(t.hash.split('/')[2]);
+    if (target) { setGoTo(target); target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth'}); setActiveTab(t.hash, false); }
+    setMenu(false);
+  }
 });
 const fold = document.getElementById('fold');
 const foldLabel = () => { const f = root.dataset.nav === 'fold'; fold.setAttribute('aria-expanded', !f); fold.setAttribute('aria-label', f ? 'Open menu' : 'Collapse menu'); };
@@ -400,14 +417,20 @@ const pnav = (sec, p) => {
 };
 // each figure spans as many 1px rows as it is tall (+ the gap); re-run whenever a photo loads or the column width changes
 // a deep link (#design/personal/c-02) is re-scrolled as the photos above it get their height, until the visitor scrolls themselves
-let goTo = null; ['wheel', 'touchstart', 'keydown'].forEach(t => addEventListener(t, () => goTo = null, {passive: true}));
-const mason = new ResizeObserver(es => { es.forEach(e => e.target.style.gridRowEnd = 'span ' + Math.ceil(e.contentRect.height + parseFloat(getComputedStyle(e.target).marginBottom))); goTo && goTo.scrollIntoView(); });
+let goTo = null, goToTimer = 0;
+const clearGoTo = () => { goTo = null; clearTimeout(goToTimer); };
+const setGoTo = el => { clearGoTo(); goTo = el || null; if (goTo) goToTimer = setTimeout(clearGoTo, 1200); };
+['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, clearGoTo, {passive: true}));
+const mason = new ResizeObserver(es => {
+  es.forEach(e => e.target.style.gridRowEnd = 'span ' + Math.ceil(e.contentRect.height + parseFloat(getComputedStyle(e.target).marginBottom)));
+  if (goTo) { goTo.scrollIntoView(); clearTimeout(goToTimer); goToTimer = setTimeout(clearGoTo, 1200); }
+});
 let shown;  // the route last animated in
 // grid or list: one choice for every photo page and the archive, remembered like the theme
 const VT = '<div class="vt mono" role="group" aria-label="Layout"><button type="button" data-v="">grid</button><button type="button" data-v="list">list</button></div>';
 const vtSync = () => view.querySelectorAll('.vt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (root.dataset.view || '')));
 view.addEventListener('click', e => {
-  if (e.target.closest('.totop')) { scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); return; }
+  if (e.target.closest('.totop')) { scrollTo({top: 0, behavior: reducedMotion() ? 'auto' : 'smooth'}); return; }
   const cp = e.target.closest('.copy[data-copy]');
   if (cp) { navigator.clipboard?.writeText(cp.dataset.copy).then(() => { cp.textContent = 'copied'; setTimeout(() => cp.textContent = 'copy', 1800); }).catch(() => {}); return; }
   const b = e.target.closest('.vt button'); if (!b || b.dataset.v === (root.dataset.view || '')) return;
@@ -447,12 +470,52 @@ const fill = (g, list, max) => {
 const preview = (g, sid, max = Infinity) => sid === 'photography'
   ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, picks(d), max)).catch(() => {})  // isConnected: still on that page
   : fill(g, sectionList(WORK.find(x => x.id === sid)), max);
-// home: scrolling down into a section's preview unfolds that section in the menu
-let spyAt = null;
+// scroll-spy: home (.sel) unfolds the section in view; series pages (.cat[id]) highlight the active tab and keep it visible in the desktop sidebar
+let spyAt = null, spyTab = null, sideScrollTimer = 0;
+const revealInSide = el => {
+  if (!el || !matchMedia('(min-width: 821px)').matches || el.closest('.sec:not(.open), .gsec:not(.open), .psec:not(.open)')) return;
+  const side = document.getElementById('side');
+  const sr = side.getBoundingClientRect(), er = el.getBoundingClientRect();
+  if (!er.height || (er.top >= sr.top + 48 && er.bottom <= sr.bottom - 48)) return;
+  side.scrollTo({
+    top: Math.max(0, side.scrollTop + (er.top - sr.top) - sr.height * .4),
+    behavior: reducedMotion() ? 'auto' : 'smooth'
+  });
+};
+const setActiveTab = (href, scrollAside = false) => {
+  if (href === spyTab) return;
+  spyTab = href;
+  nav.querySelectorAll('a.tab[aria-current]').forEach(a => a.removeAttribute('aria-current'));
+  const a = href && nav.querySelector(`a.tab[href="${href}"]`);
+  if (!a) return;
+  a.setAttribute('aria-current', 'location');
+  if (scrollAside) revealInSide(a);
+};
+const syncSpy = () => {
+  const sels = [...view.querySelectorAll('.sel')];
+  if (sels.length) {
+    const atBottom = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+    const at = atBottom ? sels[sels.length - 1]
+      : sels.filter(x => x.getBoundingClientRect().top < innerHeight * .6).pop();
+    if (!at || at.dataset.for === spyAt) return;
+    spyAt = at.dataset.for;
+    nav.querySelectorAll('.sec').forEach(el => setOpen(el, el.dataset.sec === spyAt));
+    return;
+  }
+  const cats = [...view.querySelectorAll('.cat[id]')];
+  if (!cats.length || goTo) return;
+  const parts = location.hash.slice(1).split('?')[0].split('/');
+  if (parts.length < 2) return;
+  const base = `${parts[0]}/${parts[1]}`;
+  const atBottom = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+  const at = atBottom ? cats[cats.length - 1]
+    : (cats.filter(x => x.getBoundingClientRect().top < innerHeight * .45).pop() || cats[0]);
+  setActiveTab(`#${base}/${at.id}`, true);
+};
+let spyRaf = 0;
 addEventListener('scroll', () => {
-  const at = [...view.querySelectorAll('.sel')].filter(x => x.getBoundingClientRect().top < innerHeight * .6).pop();
-  if (!at || at.dataset.for === spyAt) return;
-  spyAt = at.dataset.for; nav.querySelectorAll('.sec').forEach(el => setOpen(el, el.dataset.sec === spyAt));
+  if (spyRaf) return;
+  spyRaf = requestAnimationFrame(() => { spyRaf = 0; syncSpy(); });
 }, {passive: true});
 archive().then(m => m.load()).then(d => { const n = nav.querySelector('.arch .n'); if (n) n.textContent = d.photos.length;
   nav.querySelector('[data-sec="photography"] .selw .n').textContent = picks(d).length; }).catch(() => {});
@@ -462,12 +525,22 @@ function openSec(id){ const s = nav.querySelector(`[data-sec="${id}"]`); if (s) 
 const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi', 'augmented-cube': 'rooftop-sessions/augmented-cube', 'disco-atlas': 'rooftop-sessions/disco-atlas', 'nanofunk': 'rooftop-sessions/nanofunk', 'megaran-nanofunk': 'rooftop-sessions/mega-ran-nanofunk', 'jazz': 'concerts/jazz', 'ayoub-hattab': 'concerts/ayoub-hattab', 'jamila': 'concerts/jamila-the-other-heroes', 'noches': 'concerts/noches-de-ramad-n', 'hellboy-mehdi': 'clubs/mehdi-ainak-hellboy', 'summer-sessions': 'clubs/summer-sessions'};  // pages that became series: old links still land on them
 function render(){
   const [path, query = ''] = location.hash.slice(1).split('?'), [sid, pid, room] = path.split('/');
-  const wasLbv = document.body.classList.contains('lbv-on');
-  document.body.classList.remove('lbv-on');
-  if (wasLbv) { try { root.dataset.nav = localStorage.getItem('skm-nav') || ''; } catch (err) {} foldLabel(); }
-  document.querySelectorAll('aside a[aria-current]').forEach(a => a.removeAttribute('aria-current'));
   const sec = WORK.find(s => s.id === sid), p = sec && sec.projects.find(x => x.id === pid);
   if (sid === 'photography' && !p && MOVED[pid]) return location.replace('#photography/' + MOVED[pid]);  // a new page with that id wins
+  if (p && p.cats && !p.boulevard && shown && shown.split('/').slice(0, 2).join('/') === `${sid}/${pid}` && view.querySelector('.proj')) {
+    const ps = nav.querySelector(`a[href="#${sid}/${pid}"]`)?.closest('.psec'); if (ps) setOpen(ps, true);
+    const target = room ? document.getElementById(room) : null;
+    setGoTo(target);
+    target ? target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth'}) : scrollTo({top: 0, behavior: reducedMotion() ? 'auto' : 'smooth'});
+    setActiveTab(`#${sid}/${pid}/${target ? room : tabId(p.cats[0].name)}`, true);
+    shown = [sid, pid, room].join('/');
+    setMenu(false);
+    return;
+  }
+  document.body.classList.remove('lbv-on');
+  document.querySelectorAll('aside a[aria-current]').forEach(a => a.removeAttribute('aria-current'));
+  spyAt = null; spyTab = null; clearTimeout(sideScrollTimer);
+  nav.querySelectorAll('.psec.open').forEach(el => setOpen(el, false));
   if (sid === 'about') {
     document.title = 'About — SKIMART';
     document.querySelector('.meta a[href="#about"]').setAttribute('aria-current', 'page');
@@ -501,7 +574,7 @@ function render(){
       <div class="intro"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"><p class="name">Mohamed<br>Ghoujlami</p><p class="roles">Photographer, graphic&nbsp;designer<small>Casablanca, Morocco</small></p><p class="bio">I capture people, places and culture through photography, design and visual storytelling — streets, live music and portraits.</p></div>
       <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono">Exhibition · 3 rooms</span><h2>L'Boulevard</h2><p class="meta-line mono">Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes</p><span class="cta mono">enter exhibition →</span></div><div class="prints" aria-hidden="true"><img src="${LBV}Movement/images/mov-25-9206.jpg" alt=""><img src="${LBV}Band/images/frame-03.jpg" alt=""><img src="${LBV}Faces/images/fac-25-9304.jpg" alt=""></div></a>
       ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div><div class="grid pre${x.projects.every(q => q.poster) ? ' poster' : ''}"></div></section>`).join('')}</section>`;
-    spyAt = null; view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
+    view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
     if (sid) openSec(sid);
     setMenu(false);
   } else {
@@ -509,12 +582,13 @@ function render(){
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false));  // only the open project's section and group stay unfolded
     openSec(sid);
     const cur = nav.querySelector(`a[href="#${sid}/${pid}"]`); cur.setAttribute('aria-current', 'page');
-    if (room) nav.querySelector(`a.tab[href="#${sid}/${pid}/${room}"]`)?.setAttribute('aria-current', 'location');
+    if (p.cats) setActiveTab(`#${sid}/${pid}/${room || tabId(p.cats[0].name)}`, false);
+    else if (room) setActiveTab(`#${sid}/${pid}/${room}`, false);
     const g = cur.closest('.gsec'); if (g && g.querySelector(':scope>.tog')) setOpen(g, true);
+    const ps = cur.closest('.psec'); if (ps) setOpen(ps, true);
+    sideScrollTimer = setTimeout(() => revealInSide(nav.querySelector('a.tab[aria-current]') || cur), 320);
     if (p.boulevard) {
       document.body.classList.add('lbv-on');
-      // auto-fold desktop sidebar so the exhibition gets the full gallery wall; manual fold still works
-      root.dataset.nav = 'fold'; foldLabel();
       // same rule as the exhibition's theme.js, so the frame and the portfolio agree before it loads
       try { document.body.dataset.lbv = localStorage.getItem('skm-theme') || localStorage.getItem('lbv-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (err) {}
     }
@@ -525,26 +599,37 @@ function render(){
     setMenu(false);
   }
   const now = [sid, pid, room].join('/');  // the route without filters: the archive re-filtering is not a new page
-  if (now !== shown) view.animate(matchMedia('(prefers-reduced-motion: reduce)').matches ? [{opacity: 0}, {opacity: 1}]
+  if (now !== shown) view.animate(reducedMotion() ? [{opacity: 0}, {opacity: 1}]
     : [{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)'});
   shown = now;
   settle();
   const cat = p && p.cats && room && document.getElementById(room);  // #design/personal/c-02
-  goTo = cat; cat ? cat.scrollIntoView() : scrollTo(0, 0);
+  setGoTo(cat); cat ? cat.scrollIntoView() : scrollTo(0, 0);
 }
 // mirror the exhibition's light/dark choice onto the portfolio while it is open (same origin, so the frame is readable)
 view.addEventListener('load', e => {
   if (e.target.tagName !== 'IFRAME') return;
   let froot; try { froot = e.target.contentDocument.documentElement; } catch (err) { return; }  // file:// blocks frame access
   const dir = new URL('.', e.target.contentWindow.location.href).href, base = new URL(LBV, location.href).href;
-  if (dir.startsWith(base)) { const r = dir.slice(base.length).replace(/\/$/, ''); history.replaceState(null, '', '#photography/boulevard' + (r ? '/' + r : '')); }
+  if (dir.startsWith(base)) {
+    const r = dir.slice(base.length).replace(/\/$/, '');
+    history.replaceState(null, '', '#photography/boulevard' + (r ? '/' + r : ''));
+    setActiveTab(r ? '#photography/boulevard/' + r : null, true);
+  }
   const sync = () => { const t = froot.dataset.theme || 'dark'; document.body.dataset.lbv = t; root.dataset.theme = t; themeLabel(); };
   sync(); new MutationObserver(sync).observe(froot, {attributes: true, attributeFilter: ['data-theme']});
 }, true);
 
 const themeBtn = document.getElementById('theme'), root = document.documentElement;
 const themeLabel = () => { const l = root.dataset.theme === 'light'; themeBtn.textContent = l ? 'dark' : 'light'; themeBtn.setAttribute('aria-label', `Switch to ${l ? 'dark' : 'light'} theme`); };
-themeBtn.onclick = () => { root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('skm-theme', root.dataset.theme); localStorage.setItem('lbv-theme', root.dataset.theme); } catch (e) {} themeLabel(); };
+themeBtn.onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  document.body.dataset.lbv = root.dataset.theme;
+  const f = view.querySelector('.lbv iframe');
+  try { if (f && f.contentDocument) f.contentDocument.documentElement.dataset.theme = root.dataset.theme; } catch (e) {}
+  try { localStorage.setItem('skm-theme', root.dataset.theme); localStorage.setItem('lbv-theme', root.dataset.theme); } catch (e) {}
+  themeLabel();
+};
 themeLabel(); foldLabel();
 
 // lightbox: click a photo → full screen; click again → 2× zoom that follows the pointer
