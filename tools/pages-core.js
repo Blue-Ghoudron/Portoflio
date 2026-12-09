@@ -18,18 +18,21 @@ export const version = text => { let h = 0x811c9dc5; for (const c of text) h = M
 const list = ids => '[' + ids.map(i => JSON.stringify(i)).join(', ') + ']';
 const q = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 
-/** One page's photos (or one category's), its menu photo, name, subtitle and group, written back into index.html. th: an id sets it, null drops it (the menu then shows the first photo). */
+/** One page's photos (or one category's), its menu photo, name, subtitle and group, written back into index.html. th: an id sets it, null drops it (the menu then shows the first photo);
+    with cat it is that tab's own menu photo. No imgs: the photos stay (a page with tabs keeps them in its tabs). */
 export function editIndex(html, {proj, cat, imgs, th, name, info, group}){
   const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
   if (at < 0) throw new Error(`no WORK line for ${proj}`);
   const target = cat ? lines.findIndex((l, i) => i > at && l.includes(`{name:${q(cat)},`)) : at;
   if (target < 0) throw new Error(`no category ${cat} in ${proj}`);
-  lines[target] = lines[target].replace(/imgs:\[[^\]]*\]/, 'imgs:' + list(imgs));
+  if (imgs) lines[target] = lines[target].replace(/imgs:\[[^\]]*\]/, 'imgs:' + list(imgs));
   if (name) lines[at] = lines[at].replace(/\bname:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `name:${q(name)}`);  // the page's, not a category's (those come later)
   if (info !== undefined) lines[target] = lines[target].replace(/\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `info:${q(info)}`);
   if (group) lines[at] = lines[at].replace(/\bgroup:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `group:${q(group)}`);
-  if (th === null) lines[at] = lines[at].replace(/\bth:'[^']*', /, '');
-  else if (th) lines[at] = /\bth:'[^']*'/.test(lines[at]) ? lines[at].replace(/\bth:'[^']*'/, `th:${q(th)}`) : lines[at].replace(', info:', `, th:${q(th)}, info:`);
+  const t = cat ? target : at;
+  if (th === null) lines[t] = lines[t].replace(/\bth:'[^']*', /, '');
+  else if (th) lines[t] = /\bth:'[^']*'/.test(lines[t]) ? lines[t].replace(/\bth:'[^']*'/, `th:${q(th)}`)
+    : cat ? lines[t].replace(' imgs:[', ` th:${q(th)}, imgs:[`) : lines[t].replace(', info:', `, th:${q(th)}, info:`);
   return lines.join('\n');
 }
 

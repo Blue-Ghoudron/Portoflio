@@ -164,6 +164,18 @@ test('tab order: tabs move, the page still parses and closes on its last tab; sa
 
 test('menu thumbnails: every page row and every tab row has its small copy', async () => {
   const { existsSync } = await import('node:fs');
-  const want = readWork(html).flatMap(s => s.projects.filter(p => !p.boulevard).flatMap(p => [p.th || (p.imgs || p.cats[0].imgs)[0], ...(p.cats || []).map(c => c.imgs[0])]));
+  const want = readWork(html).flatMap(s => s.projects.filter(p => !p.boulevard).flatMap(p => [p.th || (p.imgs || p.cats[0].imgs)[0], ...(p.cats || []).map(c => c.th || c.imgs[0])]));
   assert.deepEqual(want.filter(id => !existsSync(join(ROOT, 'assets/home/t', id + '.jpg'))), []);
+});
+
+test("a tab's own menu photo: set, replaced and dropped on the tab's line only; no imgs keeps the photos", () => {
+  const was = proj(readWork(html), 'personal');
+  const set = editIndex(html, {proj: 'personal', cat: was.cats[1].name, th: 'zz-th'});
+  assert.equal(proj(readWork(set), 'personal').cats[1].th, 'zz-th');
+  assert.equal(proj(readWork(set), 'personal').th, was.th);
+  assert.deepEqual(proj(readWork(set), 'personal').cats[1].imgs, was.cats[1].imgs);
+  const again = editIndex(set, {proj: 'personal', cat: was.cats[1].name, th: 'zz-2'});
+  assert.equal(proj(readWork(again), 'personal').cats[1].th, 'zz-2');
+  assert.equal(editIndex(again, {proj: 'personal', cat: was.cats[1].name, th: null}), html);
+  assert.equal(proj(readWork(editIndex(html, {proj: 'personal', th: 'zz-page'})), 'personal').th, 'zz-page');
 });

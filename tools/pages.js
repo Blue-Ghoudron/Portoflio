@@ -49,10 +49,10 @@ async function load(){
 
 function options(){
   $('#page').innerHTML = `<optgroup label="Home">${WORK.map(s => `<option value="selected|${s.id}">Selected work · ${esc(s.name)}</option>`).join('')}</optgroup>`
-    + `<optgroup label="Menu">${WORK.map(s => `<option value="order|${s.id}">Page order · ${esc(s.name)}</option>`).join('')}</optgroup>`
+    + `<optgroup label="Menu">${WORK.map(s => `<option value="order|${s.id}">Layout · ${esc(s.name)}</option>`).join('')}</optgroup>`
     // one list per menu group (Photography · Places, Photography · Music …), in menu order
     + WORK.flatMap(s => [...new Set(s.projects.map(p => p.group))].map(g => `<optgroup label="${esc(s.name)}${g ? ' · ' + esc(g) : ''}">${s.projects.filter(p => p.group === g && !p.boulevard).flatMap(p => p.cats
-    ? p.cats.map(c => `<option value="${s.id}|${p.id}|${esc(c.name)}">${esc(p.name)} · ${esc(c.name)}</option>`)
+    ? [`<option value="${s.id}|${p.id}|">${esc(p.name)} · all tabs</option>`, ...p.cats.map(c => `<option value="${s.id}|${p.id}|${esc(c.name)}">${esc(p.name)} · ${esc(c.name)}</option>`)]
     : [`<option value="${s.id}|${p.id}|">${esc(p.name)}</option>`]).join('')}</optgroup>`)).join('');
 }
 
@@ -109,8 +109,10 @@ function page(){
   if (!edits.has(k)) {
     const [sid, pid, cat] = k.split('|'), p = WORK.find(s => s.id === sid).projects.find(x => x.id === pid);
     const catObj = cat ? p.cats.find(c => c.name === cat) : null;
-    const imgs = catObj ? catObj.imgs : p.imgs;
-    edits.set(k, {sid, p, cat: cat || undefined, imgs: [...imgs], th: p.th, info: catObj ? (catObj.info || '') : (p.info || ''), origInfo: catObj ? (catObj.info || '') : (p.info || ''), group: p.group, origGroup: p.group, orig: [...imgs], touched: false});
+    // a page with tabs, opened as itself: its tabs (order, which one gives the menu photo), name, line and menu photo; its photos stay in the tabs
+    if (p.cats && !catObj) { edits.set(k, {sid, p, main: true, th: p.th, origTh: p.th, info: p.info || '', origInfo: p.info || '', group: p.group, origGroup: p.group, orig: p.cats.flatMap(c => [...c.imgs, ...(c.th ? [c.th] : [])]), touched: false}); return edits.get(k); }
+    const imgs = catObj ? catObj.imgs : p.imgs, th = catObj ? catObj.th : p.th;  // a tab has its own menu photo
+    edits.set(k, {sid, p, cat: cat || undefined, imgs: [...imgs], th, origTh: th, info: catObj ? (catObj.info || '') : (p.info || ''), origInfo: catObj ? (catObj.info || '') : (p.info || ''), group: p.group, origGroup: p.group, orig: [...imgs], touched: false});
   }
   return edits.get(k);
 }
@@ -124,9 +126,10 @@ const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.s
 
 function draw(focus){
   const e = page(), photo = !e.p.poster && !e.selected, th = e.th || e.imgs?.[0];
-  $('.add').hidden = $('#thadd').hidden = $('#rename').hidden = $('#editinfo').hidden = !!(e.selected || e.order);
+  $('#thadd').hidden = $('#rename').hidden = $('#editinfo').hidden = !!(e.selected || e.order); $('.add').hidden = !!(e.selected || e.order || e.main);  // photos go into a tab
   $('#open').href = liveHref(e);
-  $('#counts').textContent = e.order ? `${e.groups.reduce((n, g) => n + g.ids.length, 0)} pages · ${e.groups.length} group${e.groups.length === 1 ? '' : 's'}`
+  const tabTh = c => c.th || c.imgs[0];
+  $('#counts').textContent = e.main ? `${e.p.cats.length} tabs · ${e.p.cats.reduce((n, c) => n + c.imgs.length, 0)} photos` : e.order ? `${e.groups.reduce((n, g) => n + g.ids.length, 0)} pages · ${e.groups.length} group${e.groups.length === 1 ? '' : 's'}`
     : e.selected ? `${e.imgs.length} selected · ${Math.min(6, e.imgs.length)} on Home`
     : `${e.imgs.length} ${e.p.poster ? 'poster' : 'photo'}${e.imgs.length === 1 ? '' : 's'} · ${e.imgs.filter(id => isFeatured(id, e.sid)).length} ★`;
   syncBar();
@@ -138,6 +141,11 @@ function draw(focus){
       + g.ids.map((id, i) => { const p = proj(id); return `<li draggable="true" data-i="${gi}.${i}"><img draggable="false" src="../assets/home/t/${esc(p.th || (p.imgs || p.cats[0].imgs)[0])}.jpg" alt="" loading="lazy">
       <div class="meta"><b>${String(++n).padStart(2, '0')}</b><span>${esc(p.name)}</span></div>
       <div class="tools"><button data-a="left" aria-label="Move ${esc(p.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(p.name)} later">→</button></div></li>`; }).join('')).join('');
+  } else if (e.main) {  // one tile per tab, keyed by its place; the picture opens the tab
+    const k = $('#page').value; options(); $('#page').value = k;  // the list shows the tabs in their new order
+    tiles.innerHTML = e.p.cats.map((c, i) => `<li draggable="true" data-i="${i}"><img draggable="false" src="${esc(added[tabTh(c)]?.url || `../assets/home/t/${tabTh(c)}.jpg`)}" alt="Open ${esc(c.name)}" loading="lazy">
+      <div class="meta"><b>${String(i + 1).padStart(2, '0')}</b><span>↳ ${esc(c.name)} · ${c.imgs.length} photo${c.imgs.length === 1 ? '' : 's'}</span></div>
+      <div class="tools"><button data-a="left" aria-label="Move ${esc(c.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(c.name)} later">→</button><button data-a="th" aria-pressed="${e.th === tabTh(c)}" title="Use this tab's photo as the page's menu photo">menu</button></div></li>`).join('');
   } else tiles.innerHTML = e.imgs.map((id, i) => {
     const cls = [added[id] ? 'new' : '', e.selected && i < 6 ? 'home-pick' : ''].filter(Boolean).join(' '), cap = captionOf(id);
     return `<li draggable="true" data-i="${i}" data-id="${esc(id)}"${cls ? ` class="${cls}"` : ''}><img draggable="false" src="${esc(src(id))}" alt="" loading="lazy">
@@ -168,6 +176,12 @@ function openPreview(i){
 }
 
 tiles.addEventListener('click', ev => {
+  if (page().main) { const e = page(), li = ev.target.closest('li'), b = ev.target.closest('button'); if (!li) return;
+    const i = +li.dataset.i, c = e.p.cats[i];
+    if (!b && ev.target.tagName === 'IMG') { $('#page').value = `${e.sid}|${e.p.id}|${c.name}`; return draw(); }  // open the tab
+    if (b?.dataset.a === 'left' || b?.dataset.a === 'right') return move(i, i + (b.dataset.a === 'left' ? -1 : 1), b.dataset.a, e.p.cats);
+    if (b?.dataset.a === 'th') { snapshot(); e.th = c.th || c.imgs[0]; change([i, 'th']); }
+    return; }
   if (!ev.target.closest('button') && ev.target.tagName === 'IMG' && !page().order) {
     const li = ev.target.closest('li'); if (li) openPreview(+li.dataset.i);
     return;
@@ -195,7 +209,7 @@ tiles.addEventListener('dragover', ev => {
 });
 tiles.addEventListener('drop', ev => { ev.preventDefault(); const li = ev.target.closest('li'); if (li && dragFrom !== null) {
   const e = page(), [g, i] = dragFrom.split('.').map(Number), [tg, ti] = li.dataset.i.split('.').map(Number);
-  if (!e.order) move(g, tg); else if (g === tg) move(i, ti, undefined, e.groups[g].ids, g);  // a page stays in its group
+  if (e.main) move(g, tg, undefined, e.p.cats); else if (!e.order) move(g, tg); else if (g === tg) move(i, ti, undefined, e.groups[g].ids, g);  // a page stays in its group
 } dragFrom = null; });
 tiles.addEventListener('dragend', () => { dragFrom = null; draw(); });
 
@@ -206,11 +220,11 @@ const jpeg = async (bmp, w, h = w) => {
   return Object.assign(await c.convertToBlob({type: 'image/jpeg', quality: .82}), {w: c.width, h: c.height});
 };
 
-const takenIds = () => new Set([...WORK.flatMap(s => s.projects.flatMap(p => [p.th, ...(p.imgs || (p.cats || []).flatMap(c => c.imgs))])), ...Object.keys(labels), ...photos.map(r => r.id), ...Object.keys(added)]);
+const takenIds = () => new Set([...WORK.flatMap(s => s.projects.flatMap(p => [p.th, ...(p.imgs || (p.cats || []).flatMap(c => [c.th, ...c.imgs]))])), ...Object.keys(labels), ...photos.map(r => r.id), ...Object.keys(added)]);
 async function addFiles(fileList){
   const imgs = [...fileList].filter(f => /image\/jpe?g/i.test(f.type) || /\.jpe?g$/i.test(f.name));
   if (!imgs.length) return;
-  const e = page(); if (e.selected || e.order) return;
+  const e = page(); if (e.selected || e.order || e.main) return;  // "all tabs" has no photos of its own: they go into a tab
   const taken = takenIds();
   snapshot();
   $('#status').textContent = 'reading photos…';
@@ -224,7 +238,7 @@ async function addFiles(fileList){
 }
 $('#files').addEventListener('change', async ev => { await addFiles(ev.target.files); ev.target.value = ''; });
 // drag-and-drop JPEGs from Explorer / Finder straight onto the grid
-addEventListener('dragover', ev => { if (dragFrom === null && ev.dataTransfer?.types?.includes('Files') && !page().selected && !page().order) { ev.preventDefault(); tiles.classList.add('dropzone'); } });
+addEventListener('dragover', ev => { if (dragFrom === null && ev.dataTransfer?.types?.includes('Files') && !page().selected && !page().order && !page().main) { ev.preventDefault(); tiles.classList.add('dropzone'); } });
 addEventListener('dragleave', ev => { if (!ev.relatedTarget) tiles.classList.remove('dropzone'); });
 addEventListener('drop', ev => {
   tiles.classList.remove('dropzone');
@@ -342,29 +356,29 @@ $('#save').addEventListener('click', async () => {
   try {
     // read the files as they are now on disk, so nothing saved since this page loaded is lost
     let html = await (await file('index.html')).text(), ph = JSON.parse(await (await file('data/photos.json')).text());
-    const labJs = await (await file('assets/home/labels.js')).text(), lab = readLabels(labJs), pages = [...edits.values()].filter(e => e.touched && !e.selected && !e.order);
+    const labJs = await (await file('assets/home/labels.js')).text(), lab = readLabels(labJs), pages = [...edits.values()].filter(e => e.touched && !e.selected && !e.order && !deletedPages.some(d => d.p === e.p)), photoPages = pages.filter(e => !e.main);  // a page with tabs keeps its photos in them
     for (const e of pages) if (e.p.fresh || e.p.cats?.find(c => c.name === e.cat)?.fresh) {  // before any file is written: an empty page would break the menu
       if (!e.imgs.length) throw new Error(`"${e.cat || e.p.name}" has no photos yet: add some first`);
       html = e.p.fresh ? insertProject(html, e.sid, e.p) : insertCat(html, e.p.id, {name: e.cat, info: e.info});
     }
-    for (const e of pages) for (const id of e.imgs) if (added[id]) {
+    for (const e of photoPages) for (const id of e.imgs) if (added[id]) {
       await write(`assets/home/${id}.jpg`, added[id].big);
       if (added[id].thumb) await write(`assets/archive/t/${id}.jpg`, added[id].thumb);
       if (added[id].label) lab[id] = added[id].label;
     }
     for (const d of deletedPages) html = deleteProject(html, d.sid, d.id);
     for (const s of WORK) for (const p of s.projects) if (p.cats) html = orderCats(html, p.id, p.cats.map(c => c.name));  // unchanged order: unchanged text
-    for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, th: e.th === e.p.th ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, group: e.group !== e.origGroup ? e.group : undefined});
+    for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, th: e.th === e.origTh ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, group: e.group !== e.origGroup ? e.group : undefined});
     for (const [id, val] of Object.entries(labelEdits)) { if (val) lab[id] = val; else delete lab[id]; }
     // photos taken off a page (or a deleted page) and used nowhere else lose their caption, archive record and files
     const used = html.replace(/^const SELECTED = .*$/m, '');  // a starred photo is not "used": Selected work drops it below
-    const gone = [...pages.flatMap(e => e.orig.filter(id => !e.imgs.includes(id))), ...deletedPages.flatMap(d => d.orig)].filter(id => !used.includes(`"${id}"`) && !used.includes(`'${id}'`));
+    const gone = [...photoPages.flatMap(e => e.orig.filter(id => !e.imgs.includes(id))), ...deletedPages.flatMap(d => d.orig)].filter(id => !used.includes(`"${id}"`) && !used.includes(`'${id}'`));
     gone.forEach(id => delete lab[id]);
     if (deletedPages.length) ph = editPhotos(ph, {name: '', ids: [], removed: gone});
-    for (const e of pages) if (!e.p.poster) ph = editPhotos(ph, {name: e.p.name, ids: e.imgs, removed: gone,
+    for (const e of photoPages) if (!e.p.poster) ph = editPhotos(ph, {name: e.p.name, ids: e.imgs, removed: gone,
       added: Object.fromEntries(e.imgs.filter(id => added[id]?.thumb).map(id => [id, {w: added[id].thumb.w, h: added[id].thumb.h, date: added[id].date}]))});
     for (const e of pages) {  // the menu shows th, or the first photo: its small copy must exist
-      for (const th of new Set([e.th || e.imgs[0], e.cat && e.imgs[0]]))  // a tab's row shows its own first photo too
+      const th = e.th || e.imgs?.[0];  // a tab's row shows its own menu photo, else its first
       if (th && !(await has(`assets/home/t/${th}.jpg`))) await write(`assets/home/t/${th}.jpg`, added[th]?.menu || await jpeg(await createImageBitmap(added[th]?.big || await file(`assets/home/${th}.jpg`)), 192, 120));
     }
     // Selected work lives in index.html, one list per section; removed photos leave every list
@@ -379,8 +393,8 @@ $('#save').addEventListener('click', async () => {
     await write('assets/home/labels.js', labText); await write('data/photos.json', photosJson(ph)); await write('index.html', bumpLabels(html, labText));
     for (const id of gone) for (const p of [`assets/home/${id}.jpg`, `assets/home/t/${id}.jpg`, `assets/archive/t/${id}.jpg`]) await st.remove(p);
     // a menu photo that changed leaves its small copy behind: drop it unless some page's menu still shows it (same rule as add_page.py)
-    const inMenu = new Set(readWork(html).flatMap(s => s.projects.flatMap(p => [p.th || (p.imgs || p.cats?.[0]?.imgs || [])[0], ...(p.cats || []).map(c => c.imgs[0])])));  // as index.html's item()
-    for (const id of new Set([...pages.map(e => e.p.th || e.orig[0]), ...deletedPages.map(d => d.p.th || d.orig[0])])) if (id && !gone.includes(id) && !inMenu.has(id)) await st.remove(`assets/home/t/${id}.jpg`);
+    const inMenu = new Set(readWork(html).flatMap(s => s.projects.flatMap(p => [p.th || (p.imgs || p.cats?.[0]?.imgs || [])[0], ...(p.cats || []).map(c => c.th || c.imgs[0])])));  // as index.html's item()
+    for (const id of new Set([...pages.map(e => e.origTh || e.orig[0]), ...deletedPages.map(d => d.p.th || d.orig[0])])) if (id && !gone.includes(id) && !inMenu.has(id)) await st.remove(`assets/home/t/${id}.jpg`);
     await load(); draw(); $('#status').textContent = 'saved';
   } catch (err) { fail('Not saved: ' + err.message); }
 });

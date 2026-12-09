@@ -228,5 +228,47 @@ with sync_playwright() as p:
         ok(c6 and pg6.evaluate(f"!!__fs.writes['assets/home/t/{c6[-1]['imgs'][0]}.jpg']"), 'the new tab gets its small menu photo')
         ok(c6 and c6[-1]['name'] == 'Zz Tab' and c6[-1]['info'] == 'Night' and len(c6[-1]['imgs']) == 1 and c6[-1]['imgs'][0].startswith(host + '-'), f'the new tab is saved with its photo: {c6[-1] if c6 else None}')
 
+    # a page with tabs, opened as itself: → moves a tab, undo puts it back; a tab's menu photo is its own; Save writes both, nothing else
+    pg7 = pg.context.browser.new_page(); pg7.add_init_script(FAKE_DIR); pg7.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg7.goto(B + 'tools/pages.html'); pg7.wait_for_selector('.tiles li')
+    main = pg7.eval_on_selector('#page', 'el => [...el.options].find(o => o.value.startsWith("photography|") && o.textContent.endsWith(" · all tabs"))?.value || ""')
+    ok(main, 'a photography page with tabs has an "all tabs" entry')
+    if main:
+        sid, host, _ = main.split('|')
+        before = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        rd = 'h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }'
+        w0 = pg7.evaluate(rd, before); p0 = next(p for s in w0 for p in s['projects'] if p['id'] == host); names0 = [c['name'] for c in p0['cats']]
+        pg7.select_option('#page', main); pg7.wait_for_timeout(200)
+        ok(pg7.locator('.tiles li').count() == len(names0) and pg7.is_hidden('label.add:not(#thadd)'), 'one tile per tab, no "add photos"')
+        pg7.click('.tiles li[data-i="0"] [data-a="right"]')
+        tiles = lambda: [t.split(' · ')[0].replace('↳ ', '') for t in pg7.locator('.tiles li .meta span').all_text_contents()]
+        ok(tiles()[:2] == [names0[1], names0[0]], f'→ moves the first tab: {tiles()}')
+        pg7.keyboard.press('Control+z'); ok(tiles() == names0, f'undo puts it back: {tiles()}')
+        pg7.click('.tiles li[data-i="0"] [data-a="right"]')
+        pg7.select_option('#page', f'{sid}|{host}|{names0[0]}'); pg7.wait_for_timeout(200)
+        third = p0['cats'][0]['imgs'][2] if len(p0['cats'][0]['imgs']) > 2 else p0['cats'][0]['imgs'][-1]
+        pg7.click(f'.tiles li[data-id="{third}"] [data-a="th"]')
+        pg7.click('#save'); pg7.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg7.text_content('#errors') == '', 'save tab order + tab menu photo: ' + pg7.text_content('#errors'))
+        h7 = pg7.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+        w7 = pg7.evaluate(rd, h7) if h7 else w0; p7 = next(p for s in w7 for p in s['projects'] if p['id'] == host)
+        ok([c['name'] for c in p7['cats']] == [names0[1], names0[0], *names0[2:]], f'saved in the new order: {[c["name"] for c in p7["cats"]]}')
+        t7 = next(c for c in p7['cats'] if c['name'] == names0[0])
+        ok(t7.get('th') == third and p7.get('th') == p0.get('th'), f"the tab's menu photo is its own, the page's stays: {t7.get('th')} / {p7.get('th')}")
+        ok([s for s in w7 if s['id'] != sid] == [s for s in w0 if s['id'] != sid], 'other sections untouched')
+
+        # delete the whole page from "all tabs": its lines and its photos go, nothing else
+        pg8 = pg.context.browser.new_page(); pg8.add_init_script(FAKE_DIR); pg8.route('**/__can-save', lambda r: r.fulfill(status=404))
+        pg8.goto(B + 'tools/pages.html'); pg8.wait_for_selector('.tiles li'); pg8.select_option('#page', main); pg8.wait_for_timeout(200)
+        pg8.click('#editinfo'); pg8.once('dialog', lambda d: d.accept()); pg8.click('#delpage')
+        pg8.click('#save'); pg8.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg8.text_content('#errors') == '', 'delete a page with tabs: ' + pg8.text_content('#errors'))
+        h8 = pg8.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+        w8 = pg8.evaluate(rd, h8) if h8 else w0
+        ok(not any(p['id'] == host for s in w8 for p in s['projects']) and "{name:" + repr(names0[0]).replace('"', "'") not in h8, 'the page and all its tab lines are gone')
+        ok([p for s in w8 for p in s['projects']] == [p for s in w0 for p in s['projects'] if p['id'] != host], 'every other page unchanged')
+        removed8 = pg8.evaluate('__fs.removed || []')
+        ok(all(f'assets/home/{i}.jpg' in removed8 for c in p0['cats'] for i in c['imgs'] if f'"{i}"' not in h8 and f"'{i}'" not in h8), "the tabs' photos are removed")
+
 print('FAILS:', FAILS or 'none')
 sys.exit(1 if FAILS else 0)
