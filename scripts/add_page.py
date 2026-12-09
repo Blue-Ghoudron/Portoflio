@@ -129,8 +129,8 @@ def main():
     old = {}
     if line:
         for k in ('group', 'name', 'th', 'info'):
-            m = re.search(rf"\b{k}:'((?:[^'\\]|\\.)*)'", line.group(0))
-            if m: old[k] = m.group(1).replace("\\'", "'")
+            m = re.search(rf"""\b{k}:(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")""", line.group(0))  # 'text' or "text"
+            if m: old[k] = re.sub(r'\\(.)', r'\1', m.group(1) if m.group(1) is not None else m.group(2))
         old_ids = re.findall(r'"([^"]+)"|\'([^\']+)\'', line.group(0).split('imgs:')[1])
         old_ids = [x or y for x, y in old_ids]
     else:
@@ -150,6 +150,10 @@ def main():
         at = sec + grp[-1].end() if grp else end
         html = html[:at] + entry + html[at:]
     gone = [i for i in old_ids if i not in ids]
+    sel = re.search(r'^const SELECTED = (\{.*\});$', html, re.M)  # Selected work drops removed photos too
+    if sel and gone:
+        sel_lists = {k: [i for i in v if i not in gone] for k, v in json.loads(sel.group(1)).items()}
+        html = html.replace(sel.group(0), 'const SELECTED = {' + ', '.join(f'{json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in sel_lists.items()) + '};')
 
     # labels.js: set this page's lines, drop removed ones; version the script tag so browsers reload it
     lp = os.path.join(HOME, 'labels.js'); src = open(lp, encoding='utf-8').read()
@@ -169,6 +173,11 @@ def main():
     if not os.path.exists(tt) or os.path.getmtime(os.path.join(HOME, th + '.jpg')) > os.path.getmtime(tt):
         im = Image.open(os.path.join(HOME, th + '.jpg')).convert('RGB'); im.thumbnail((192, 120), Image.LANCZOS)  # whole picture: the menu never crops
         im.save(tt, quality=82, optimize=True)
+    old_th = old.get('th') or (old_ids[0] if old_ids else None)  # the previous menu photo's small copy, unless a menu still shows it
+    in_menu = {(re.search(r"\bth:'([^']+)'", m.group(0)) or re.search(r"imgs:\[['\"]([^'\"]+)", html[m.start():])).group(1)
+               for m in re.finditer(r"^    \{id:.*$", html, re.M)}  # th, else the first photo, as index.html's item()
+    if old_th and old_th != th and old_th not in gone and old_th not in in_menu:
+        if os.path.exists(os.path.join(HOME, 't', old_th + '.jpg')): os.remove(os.path.join(HOME, 't', old_th + '.jpg'))
 
     # archive: one record per photo; tags people set are kept, dates/alt/city filled from the files
     dp = os.path.join(ROOT, 'data'); recs = json.load(open(os.path.join(dp, 'photos.json'), encoding='utf-8'))

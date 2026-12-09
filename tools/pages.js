@@ -8,7 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 let WORK, labels, photos, picked, edits = new Map(), added = {}, labelEdits = {}, deletedPages = [], dir = null, dirty = false, undoStack = [], pvAt = 0;
 
 function snapshot(){
-  const snap = {key: $('#page').value, labelEdits: {...labelEdits}, entries: [...edits.entries()].map(([k, v]) => [k, {
+  const snap = {key: $('#page').value, deleted: deletedPages.length, labelEdits: {...labelEdits}, entries: [...edits.entries()].map(([k, v]) => [k, {
     ...v, imgs: v.imgs ? [...v.imgs] : undefined, groups: v.groups ? v.groups.map(g => ({...g, ids: [...g.ids]})) : undefined,
     pName: v.p?.name, pInfo: v.info, pGroup: v.group
   }])};
@@ -19,8 +19,9 @@ function syncBar(){ $('#undo').disabled = !undoStack.length; $('#discard').hidde
 function doUndo(){
   const snap = undoStack.pop(); if (!snap) return;
   labelEdits = {...snap.labelEdits};
+  while (deletedPages.length > snap.deleted) { const d = deletedPages.pop(); WORK.find(s => s.id === d.sid).projects.splice(d.at, 0, d.p); }  // a deleted page comes back
   for (const [k, s] of snap.entries) {
-    const cur = edits.get(k); if (!cur) continue;
+    const cur = edits.get(k) ?? (edits.set(k, s), s);
     if (s.imgs) cur.imgs = s.imgs;
     if (s.groups) cur.groups = s.groups;
     cur.th = s.th; cur.touched = s.touched; cur.info = s.pInfo; cur.group = s.pGroup;
@@ -249,10 +250,10 @@ $('#infoform').addEventListener('submit', ev => {
 $('#delpage').addEventListener('click', () => {
   const e = page(); if (e.selected || e.order || e.cat) return;
   if (!confirm(`Delete page "${e.p.name}"? Its unused photos will be removed when you click Save.`)) return;
-  $('#infodlg').close();
-  const sec = WORK.find(s => s.id === e.sid);
-  sec.projects = sec.projects.filter(p => p.id !== e.p.id);
-  if (!e.p.fresh) deletedPages.push({sid: e.sid, id: e.p.id, orig: [...e.orig, ...(e.p.th ? [e.p.th] : [])]});
+  $('#infodlg').close(); snapshot();
+  const sec = WORK.find(s => s.id === e.sid), at = sec.projects.indexOf(e.p);
+  sec.projects.splice(at, 1);
+  deletedPages.push({sid: e.sid, id: e.p.id, orig: e.p.fresh ? [] : [...e.orig, ...(e.p.th ? [e.p.th] : [])], p: e.p, at});
   edits.delete($('#page').value); edits.delete('order|' + e.sid);
   dirty = true; options(); $('#page').selectedIndex = 0; $('#status').textContent = `deleted "${e.p.name}" (save to apply)`; syncBar(); draw();
 });
@@ -271,7 +272,7 @@ $('#pv-capbtn').addEventListener('click', () => pvAct((e, id) => {
   if (e.selected || e.p.poster) return;
   const next = prompt('Camera line / caption (leave blank to clear)', captionOf(id));
   if (next === null) return;
-  snapshot(); labelEdits[id] = next.trim(); change();
+  snapshot(); labelEdits[id] = next.trim().replace(/"([^"]*)"/g, '“$1”').replace(/"/g, '”').replace(/\\/g, '/'); change();  // a " or \ would break labels.js, and with it every page
 }));
 $('#preview').addEventListener('click', ev => { if (ev.target === $('#preview')) $('#preview').close(); });
 addEventListener('keydown', ev => {
@@ -343,7 +344,8 @@ $('#save').addEventListener('click', async () => {
     for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, th: e.th === e.p.th ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, group: e.group !== e.origGroup ? e.group : undefined});
     for (const [id, val] of Object.entries(labelEdits)) { if (val) lab[id] = val; else delete lab[id]; }
     // photos taken off a page (or a deleted page) and used nowhere else lose their caption, archive record and files
-    const gone = [...pages.flatMap(e => e.orig.filter(id => !e.imgs.includes(id))), ...deletedPages.flatMap(d => d.orig)].filter(id => !html.includes(`"${id}"`) && !html.includes(`'${id}'`));
+    const used = html.replace(/^const SELECTED = .*$/m, '');  // a starred photo is not "used": Selected work drops it below
+    const gone = [...pages.flatMap(e => e.orig.filter(id => !e.imgs.includes(id))), ...deletedPages.flatMap(d => d.orig)].filter(id => !used.includes(`"${id}"`) && !used.includes(`'${id}'`));
     gone.forEach(id => delete lab[id]);
     if (deletedPages.length) ph = editPhotos(ph, {name: '', ids: [], removed: gone});
     for (const e of pages) if (!e.p.poster) ph = editPhotos(ph, {name: e.p.name, ids: e.imgs, removed: gone,
@@ -363,6 +365,9 @@ $('#save').addEventListener('click', async () => {
     const labText = writeLabels(labJs, lab);
     await write('assets/home/labels.js', labText); await write('data/photos.json', photosJson(ph)); await write('index.html', bumpLabels(html, labText));
     for (const id of gone) for (const p of [`assets/home/${id}.jpg`, `assets/home/t/${id}.jpg`, `assets/archive/t/${id}.jpg`]) await st.remove(p);
+    // a menu photo that changed leaves its small copy behind: drop it unless some page's menu still shows it (same rule as add_page.py)
+    const inMenu = new Set(readWork(html).flatMap(s => s.projects.map(p => p.th || (p.imgs || p.cats?.[0]?.imgs || [])[0])));  // as index.html's item()
+    for (const id of new Set([...pages.map(e => e.p.th || e.orig[0]), ...deletedPages.map(d => d.p.th || d.orig[0])])) if (id && !gone.includes(id) && !inMenu.has(id)) await st.remove(`assets/home/t/${id}.jpg`);
     await load(); draw(); $('#status').textContent = 'saved';
   } catch (err) { fail('Not saved: ' + err.message); }
 });
