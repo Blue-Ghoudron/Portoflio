@@ -19,13 +19,15 @@ const list = ids => '[' + ids.map(i => JSON.stringify(i)).join(', ') + ']';
 const q = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 
 /** One page's photos (or one category's), its menu photo, name, subtitle and group, written back into index.html. th: an id sets it, null drops it (the menu then shows the first photo);
-    with cat it is that tab's own menu photo. No imgs: the photos stay (a page with tabs keeps them in its tabs). */
-export function editIndex(html, {proj, cat, imgs, th, name, info, group}){
+    with cat it is that tab's own menu photo. No imgs: the photos stay (a page with tabs keeps them in its tabs).
+    hid: the hidden photos, kept in hid:[…] just before imgs, where the site never looks; [] drops the list. */
+export function editIndex(html, {proj, cat, imgs, hid, th, name, info, group}){
   const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
   if (at < 0) throw new Error(`no WORK line for ${proj}`);
   const target = cat ? lines.findIndex((l, i) => i > at && l.includes(`{name:${q(cat)},`)) : at;
   if (target < 0) throw new Error(`no category ${cat} in ${proj}`);
   if (imgs) lines[target] = lines[target].replace(/imgs:\[[^\]]*\]/, 'imgs:' + list(imgs));
+  if (hid) lines[target] = lines[target].replace(/\bhid:\[[^\]]*\], /, '').replace('imgs:[', (hid.length ? `hid:${list(hid)}, ` : '') + 'imgs:[');
   if (name) lines[at] = lines[at].replace(/\bname:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `name:${q(name)}`);  // the page's, not a category's (those come later)
   if (info !== undefined) lines[target] = lines[target].replace(/\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `info:${q(info)}`);
   if (group) lines[at] = lines[at].replace(/\bgroup:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `group:${q(group)}`);

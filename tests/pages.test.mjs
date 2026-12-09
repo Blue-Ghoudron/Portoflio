@@ -17,6 +17,15 @@ test('reorder and menu photo round-trip through index.html', () => {
   assert.deepEqual(proj(w, 'jazz').imgs, proj(readWork(html), 'jazz').imgs);  // other pages untouched
 });
 
+test('hidden photos: hid:[…] before imgs, the site still reads imgs; [] drops the list', () => {
+  const s = proj(readWork(html), 'soualem'), [h, ...rest] = s.imgs;
+  const once = editIndex(html, {proj: 'soualem', imgs: rest, hid: [h]}), w = proj(readWork(once), 'soualem');
+  assert.deepEqual(w.imgs, rest); assert.deepEqual(w.hid, [h]);
+  assert.equal(editIndex(once, {proj: 'soualem', imgs: rest, hid: [h]}), once);  // saved again: same text
+  const back = proj(readWork(editIndex(once, {proj: 'soualem', imgs: s.imgs, hid: []})), 'soualem');
+  assert.deepEqual(back.imgs, s.imgs); assert.equal(back.hid, undefined);
+});
+
 test('menu photo added to a page that had none', () => {
   const j = readWork(html)[0].projects.find(p => p.imgs?.length > 2 && !p.th);  // any page still without one
   assert.equal(proj(readWork(editIndex(html, {proj: j.id, imgs: j.imgs, th: j.imgs[2]})), j.id).th, j.imgs[2]);

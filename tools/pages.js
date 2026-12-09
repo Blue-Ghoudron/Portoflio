@@ -1,6 +1,6 @@
 // Page editor: arrange a page's photos by hand, then save straight into the site folder (Chrome/Edge).
 // The text edits live in pages-core.js; this file is the page and the file writing.
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject, slug } from './pages-core.js?v=2';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderProjects, deleteProject, slug } from './pages-core.js?v=3';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
 
 const $ = s => document.querySelector(s), tiles = $('.tiles');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -9,7 +9,7 @@ let WORK, labels, photos, picked, edits = new Map(), added = {}, labelEdits = {}
 
 function snapshot(){
   const snap = {key: $('#page').value, deleted: deletedPages.length, labelEdits: {...labelEdits}, tabs: WORK.flatMap(s => s.projects.filter(p => p.cats).map(p => [p, [...p.cats]])), entries: [...edits.entries()].map(([k, v]) => [k, {
-    ...v, imgs: v.imgs ? [...v.imgs] : undefined, groups: v.groups ? v.groups.map(g => ({...g, ids: [...g.ids]})) : undefined,
+    ...v, imgs: v.imgs ? [...v.imgs] : undefined, hid: v.hid ? [...v.hid] : undefined, groups: v.groups ? v.groups.map(g => ({...g, ids: [...g.ids]})) : undefined,
     pName: v.p?.name, pInfo: v.info, pGroup: v.group
   }])};
   undoStack.push(snap); if (undoStack.length > 40) undoStack.shift();
@@ -24,6 +24,7 @@ function doUndo(){
   for (const [k, s] of snap.entries) {
     const cur = edits.get(k) ?? (edits.set(k, s), s);
     if (s.imgs) cur.imgs = s.imgs;
+    if (s.hid) cur.hid = s.hid;
     if (s.groups) cur.groups = s.groups;
     cur.th = s.th; cur.touched = s.touched; cur.info = s.pInfo; cur.group = s.pGroup;
     if (cur.p) {
@@ -110,9 +111,9 @@ function page(){
     const [sid, pid, cat] = k.split('|'), p = WORK.find(s => s.id === sid).projects.find(x => x.id === pid);
     const catObj = cat ? p.cats.find(c => c.name === cat) : null;
     // a page with tabs, opened as itself: its tabs (order, which one gives the menu photo), name, line and menu photo; its photos stay in the tabs
-    if (p.cats && !catObj) { edits.set(k, {sid, p, main: true, th: p.th, origTh: p.th, info: p.info || '', origInfo: p.info || '', group: p.group, origGroup: p.group, orig: p.cats.flatMap(c => [...c.imgs, ...(c.th ? [c.th] : [])]), touched: false}); return edits.get(k); }
-    const imgs = catObj ? catObj.imgs : p.imgs, th = catObj ? catObj.th : p.th;  // a tab has its own menu photo
-    edits.set(k, {sid, p, cat: cat || undefined, imgs: [...imgs], th, origTh: th, info: catObj ? (catObj.info || '') : (p.info || ''), origInfo: catObj ? (catObj.info || '') : (p.info || ''), group: p.group, origGroup: p.group, orig: [...imgs], touched: false});
+    if (p.cats && !catObj) { edits.set(k, {sid, p, main: true, th: p.th, origTh: p.th, info: p.info || '', origInfo: p.info || '', group: p.group, origGroup: p.group, orig: p.cats.flatMap(c => [...c.imgs, ...(c.hid || []), ...(c.th ? [c.th] : [])]), touched: false}); return edits.get(k); }
+    const imgs = catObj ? catObj.imgs : p.imgs, th = catObj ? catObj.th : p.th, hid = (catObj || p).hid || [];  // a tab has its own menu photo
+    edits.set(k, {sid, p, cat: cat || undefined, imgs: [...imgs], hid: [...hid], th, origTh: th, info: catObj ? (catObj.info || '') : (p.info || ''), origInfo: catObj ? (catObj.info || '') : (p.info || ''), group: p.group, origGroup: p.group, orig: [...imgs, ...hid], touched: false});
   }
   return edits.get(k);
 }
@@ -131,7 +132,7 @@ function draw(focus){
   const tabTh = c => c.th || c.imgs[0];
   $('#counts').textContent = e.main ? `${e.p.cats.length} tabs · ${e.p.cats.reduce((n, c) => n + c.imgs.length, 0)} photos` : e.order ? `${e.groups.reduce((n, g) => n + g.ids.length, 0)} pages · ${e.groups.length} group${e.groups.length === 1 ? '' : 's'}`
     : e.selected ? `${e.imgs.length} selected · ${Math.min(6, e.imgs.length)} on Home`
-    : `${e.imgs.length} ${e.p.poster ? 'poster' : 'photo'}${e.imgs.length === 1 ? '' : 's'} · ${e.imgs.filter(id => isFeatured(id, e.sid)).length} ★`;
+    : `${e.imgs.length} ${e.p.poster ? 'poster' : 'photo'}${e.imgs.length === 1 ? '' : 's'} · ${e.imgs.filter(id => isFeatured(id, e.sid)).length} ★${e.hid.length ? ` · ${e.hid.length} hidden` : ''}`;
   syncBar();
   const mth = e.main ? e.th || e.p.cats[0].imgs[0] : th;  // what the menu shows, as index.html's item()
   $('#thnow').hidden = !mth || !!(e.selected || e.order); $('#thnow').disabled = !!e.p.poster; if (mth) $('#thnow img').src = menuSrc(mth);  // posters are not cropped
@@ -152,8 +153,10 @@ function draw(focus){
     <div class="meta"><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(added[id] ? cap || 'new · no camera line' : e.selected ? rec(id)?.alt || owner(id) : cap || (photo ? 'no camera line' : ''))}</span>${e.selected && i < 6 ? '<span class="hbadge">home</span>' : ''}</div>
     <div class="tools"><button data-a="left" aria-label="Move ${i + 1} earlier">←</button><button data-a="right" aria-label="Move ${i + 1} later">→</button><button data-a="first" aria-label="Send ${i + 1} first"${i === 0 ? ' disabled' : ''}>#1</button>
     ${e.selected ? '' : `<button data-a="th" aria-pressed="${th === id}">menu</button>`}${e.selected ? '' : `<button data-a="star" aria-pressed="${isFeatured(id, e.sid)}" aria-label="In Selected work">${isFeatured(id, e.sid) ? '★' : '☆'}</button>`}
-    <button class="x" data-a="x" aria-label="Remove ${i + 1}">×</button></div></li>`;
-  }).join('');
+    ${e.selected ? '' : `<button data-a="hide" aria-label="Hide ${i + 1}" title="Take it off the site, keep it here">hide</button>`}<button class="x" data-a="x" aria-label="Remove ${i + 1}">×</button></div></li>`;
+  }).join('') + (e.hid || []).map((id, j) => `<li class="hid" data-h="${j}" data-id="${esc(id)}"><img src="${esc(src(id))}" alt="" loading="lazy">
+    <div class="meta"><b>hidden</b><span>${esc(captionOf(id))}</span></div>
+    <div class="tools"><button data-a="show" aria-label="Show hidden photo ${j + 1} again">show</button><button class="x" data-a="x" aria-label="Remove hidden photo ${j + 1}">×</button></div></li>`).join('');
   if (focus) tiles.querySelector(`li[data-i="${focus[0]}"] [data-a="${focus[1]}"]`)?.focus();
 }
 
@@ -166,7 +169,7 @@ function openPreview(i){
   const id = e.imgs[pvAt], th = e.th || e.imgs[0], cap = captionOf(id);
   $('#pv-img').src = fullSrc(id);
   $('#pv-cap').textContent = `${pvAt + 1} / ${e.imgs.length} · ${cap || rec(id)?.alt || owner(id) || id}`;
-  $('#pv-th').hidden = $('#pv-star').hidden = !!e.selected;
+  $('#pv-th').hidden = $('#pv-star').hidden = $('#pv-hide').hidden = !!e.selected;
   $('#pv-capbtn').hidden = !!(e.selected || e.p.poster);
   $('#pv-first').disabled = pvAt === 0;
   $('#pv-th').setAttribute('aria-pressed', th === id);
@@ -182,6 +185,9 @@ tiles.addEventListener('click', ev => {
     if (b?.dataset.a === 'left' || b?.dataset.a === 'right') return move(i, i + (b.dataset.a === 'left' ? -1 : 1), b.dataset.a, e.p.cats);
     if (b?.dataset.a === 'th') { snapshot(); e.th = c.th || c.imgs[0]; change([i, 'th']); }
     return; }
+  const hl = ev.target.closest('li[data-h]');
+  if (hl) { const b = ev.target.closest('button'), e = page(), j = +hl.dataset.h, id = e.hid[j]; if (!b) return;  // a hidden photo: show it again (at the end) or remove it
+    snapshot(); e.hid.splice(j, 1); if (b.dataset.a === 'show') e.imgs.push(id); return change(); }
   if (!ev.target.closest('button') && ev.target.tagName === 'IMG' && !page().order) {
     const li = ev.target.closest('li'); if (li) openPreview(+li.dataset.i);
     return;
@@ -197,7 +203,8 @@ tiles.addEventListener('click', ev => {
   snapshot();
   if (b.dataset.a === 'th') e.th = id;
   if (b.dataset.a === 'star') { const c = chosen(e.sid); c.imgs = c.imgs.includes(id) ? c.imgs.filter(x => x !== id) : [...c.imgs, id]; c.touched = true; }
-  if (b.dataset.a === 'x') { e.imgs.splice(i, 1); if (e.th === id) e.th = undefined; }  // no menu photo: the menu shows the first one
+  if (b.dataset.a === 'x' || b.dataset.a === 'hide') { e.imgs.splice(i, 1); if (e.th === id) e.th = undefined; }  // no menu photo: the menu shows the first one
+  if (b.dataset.a === 'hide') e.hid.push(id);
   change([Math.min(i, e.imgs.length - 1), b.dataset.a === 'x' ? 'x' : b.dataset.a]);
   if (b.dataset.a === 'th' && !e.p.poster) cropMenu(id);
 });
@@ -205,10 +212,10 @@ tiles.addEventListener('click', ev => {
 let dragFrom = null;
 tiles.addEventListener('dragstart', ev => { const li = ev.target.closest('li'); dragFrom = li.dataset.i; li.classList.add('drag'); ev.dataTransfer.effectAllowed = 'move'; });
 tiles.addEventListener('dragover', ev => {
-  const li = ev.target.closest('li'); if (!li || dragFrom === null) return;
+  const li = ev.target.closest('li[data-i]'); if (!li || dragFrom === null) return;
   ev.preventDefault(); tiles.querySelectorAll('.over').forEach(x => x.classList.remove('over')); li.classList.add('over');
 });
-tiles.addEventListener('drop', ev => { ev.preventDefault(); const li = ev.target.closest('li'); if (li && dragFrom !== null) {
+tiles.addEventListener('drop', ev => { ev.preventDefault(); const li = ev.target.closest('li[data-i]'); if (li && dragFrom !== null) {
   const e = page(), [g, i] = dragFrom.split('.').map(Number), [tg, ti] = li.dataset.i.split('.').map(Number);
   if (e.main) move(g, tg, undefined, e.p.cats); else if (!e.order) move(g, tg); else if (g === tg) move(i, ti, undefined, e.groups[g].ids, g);  // a page stays in its group
 } dragFrom = null; });
@@ -221,7 +228,7 @@ const jpeg = async (bmp, w, h = w) => {
   return Object.assign(await c.convertToBlob({type: 'image/jpeg', quality: .82}), {w: c.width, h: c.height});
 };
 
-const takenIds = () => new Set([...WORK.flatMap(s => s.projects.flatMap(p => [p.th, ...(p.imgs || (p.cats || []).flatMap(c => [c.th, ...c.imgs]))])), ...Object.keys(labels), ...photos.map(r => r.id), ...Object.keys(added)]);
+const takenIds = () => new Set([...WORK.flatMap(s => s.projects.flatMap(p => [p.th, ...(p.hid || []), ...(p.imgs || (p.cats || []).flatMap(c => [c.th, ...(c.hid || []), ...c.imgs]))])), ...Object.keys(labels), ...photos.map(r => r.id), ...Object.keys(added)]);
 async function addFiles(fileList){
   const imgs = [...fileList].filter(f => /image\/jpe?g/i.test(f.type) || /\.jpe?g$/i.test(f.name));
   if (!imgs.length) return;
@@ -294,6 +301,7 @@ $('#pv-n').addEventListener('click', () => openPreview(pvAt + 1));
 $('#pv-first').addEventListener('click', () => pvAct((e) => { if (pvAt > 0) { move(pvAt, 0); pvAt = 0; } }));
 $('#pv-th').addEventListener('click', () => pvAct((e, id) => { if (e.selected) return; snapshot(); e.th = id; change(); if (!e.p.poster) cropMenu(id); }));
 $('#pv-star').addEventListener('click', () => pvAct((e, id) => { if (e.selected) return; snapshot(); const c = chosen(e.sid); c.imgs = c.imgs.includes(id) ? c.imgs.filter(x => x !== id) : [...c.imgs, id]; c.touched = true; change(); }));
+$('#pv-hide').addEventListener('click', () => pvAct((e, id) => { if (e.selected) return; snapshot(); e.imgs.splice(pvAt, 1); e.hid.push(id); if (e.th === id) e.th = undefined; change(); }));
 $('#pv-del').addEventListener('click', () => pvAct((e, id) => { snapshot(); e.imgs.splice(pvAt, 1); if (e.th === id) e.th = undefined; change(); }));
 $('#pv-capbtn').addEventListener('click', () => pvAct((e, id) => {
   if (e.selected || e.p.poster) return;
@@ -309,6 +317,7 @@ addEventListener('keydown', ev => {
     else if (ev.key === 'ArrowRight') openPreview(pvAt + 1);
     else if (ev.key.toLowerCase() === 's' && !$('#pv-star').hidden) $('#pv-star').click();
     else if (ev.key.toLowerCase() === 'm' && !$('#pv-th').hidden) $('#pv-th').click();
+    else if (ev.key.toLowerCase() === 'h' && !$('#pv-hide').hidden) $('#pv-hide').click();
     else if (ev.key === '1' && !$('#pv-first').disabled) $('#pv-first').click();
     else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); $('#pv-del').click(); }
     return;
@@ -420,7 +429,7 @@ $('#save').addEventListener('click', async () => {
     }
     for (const d of deletedPages) html = deleteProject(html, d.sid, d.id);
     for (const s of WORK) for (const p of s.projects) if (p.cats) html = orderCats(html, p.id, p.cats.map(c => c.name));  // unchanged order: unchanged text
-    for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, th: e.th === e.origTh ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, group: e.group !== e.origGroup ? e.group : undefined});
+    for (const e of pages) html = editIndex(html, {proj: e.p.id, cat: e.cat, imgs: e.imgs, hid: e.hid, th: e.th === e.origTh ? undefined : e.th ?? null, name: e.p.name, info: e.info !== e.origInfo ? e.info : undefined, group: e.group !== e.origGroup ? e.group : undefined});
     for (const [id, val] of Object.entries(labelEdits)) { if (val) lab[id] = val; else delete lab[id]; }
     // photos taken off a page (or a deleted page) and used nowhere else lose their caption, archive record and files
     const used = html.replace(/^const SELECTED = .*$/m, '');  // a starred photo is not "used": Selected work drops it below
@@ -437,10 +446,13 @@ $('#save').addEventListener('click', async () => {
     // Selected work lives in index.html, one list per section; removed photos leave every list
     const cur = readSelected(html), lists = [...edits.values()].filter(e => e.selected && e.touched);
     lists.forEach(c => { cur[c.sid] = c.imgs; });
-    for (const k in cur) cur[k] = cur[k].filter(id => !gone.includes(id));
+    for (const k in cur) cur[k] = cur[k].filter(id => !gone.includes(id) && !photoPages.some(e => e.hid.includes(id)));  // hidden photos leave Selected work too
     html = editSelected(html, cur);
     for (const o of edits.values()) if (o.order && o.touched) html = orderProjects(html, o.sid, o.groups.flatMap(g => g.ids));
-    const photo = lists.find(c => c.sid === 'photography');  // photography's list is what the archive calls featured
+    const photo = lists.find(c => c.sid === 'photography');
+    // hidden: off the site everywhere, the archive too (a flag, so its tags stay); shown again: back
+    const hidNow = new Set(photoPages.flatMap(e => e.hid)), shownNow = new Set(photoPages.flatMap(e => e.imgs));
+    ph.forEach(r => { if (hidNow.has(r.id)) r.hidden = true; else if (shownNow.has(r.id)) delete r.hidden; });  // photography's list is what the archive calls featured
     if (photo) { const on = new Set(cur.photography); ph.forEach(r => { r.featured = on.has(r.id); }); }
     const labText = writeLabels(labJs, lab);
     await write('assets/home/labels.js', labText); await write('data/photos.json', photosJson(ph)); await write('index.html', bumpLabels(html, labText));

@@ -135,15 +135,18 @@ def main():
             if m: old[k] = re.sub(r'\\(.)', r'\1', m.group(1) if m.group(1) is not None else m.group(2))
         old_ids = re.findall(r'"([^"]+)"|\'([^\']+)\'', line.group(0).split('imgs:')[1])
         old_ids = [x or y for x, y in old_ids]
+        hid = re.search(r'\bhid:\[(.*?)\]', line.group(0))  # hidden in tools/pages.html: they stay hidden, out of imgs
+        hid = json.loads('[' + hid.group(1) + ']') if hid else []
     else:
-        old_ids = []
+        old_ids, hid = [], []
+    photos = [p for p in photos if p['id'] not in hid]; ids = [p['id'] for p in photos]
     name = a.name or old.get('name') or a.id.capitalize()
     group = a.group or old.get('group')
     # a menu photo that was never on the page (tools/pages.html: menu photo from a file) stays; a photo taken off the page does not
     th = a.th or (old.get('th') if old.get('th') in ids or (old.get('th') and old.get('th') not in old_ids) else None) or ids[0]
     dates = [p['date'] for p in photos if p['date']]
     info = a.info or old.get('info') or (date_range(dates) if dates else '')
-    entry = '    {' + ', '.join([f'id:{q(a.id)}'] + ([f'group:{q(group)}'] if group else []) + [f'name:{q(name)}', f'th:{q(th)}', f'info:{q(info)}']) + ', imgs:' + json.dumps(ids, ensure_ascii=False).replace('","', '", "') + '},\n'
+    entry = '    {' + ', '.join([f'id:{q(a.id)}'] + ([f'group:{q(group)}'] if group else []) + [f'name:{q(name)}', f'th:{q(th)}', f'info:{q(info)}'] + (['hid:' + json.dumps(hid, ensure_ascii=False).replace('","', '", "')] if hid else [])) + ', imgs:' + json.dumps(ids, ensure_ascii=False).replace('","', '", "') + '},\n'
     if line:
         html = html.replace(line.group(0), entry)
     else:

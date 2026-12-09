@@ -74,6 +74,9 @@ header :is(h1,button,a,.add,#status){white-space:nowrap}
 #thnow:not([hidden]){display:flex;gap:6px;align-items:center;color:var(--mute);background:none;border:0;padding:0;font:inherit;cursor:pointer}
 #thnow img{height:30px;border:1px solid var(--line)}
 #thnow:disabled{cursor:default}
+.tiles li.hid{border-style:dashed;cursor:default}
+.tiles li.hid :is(img,.meta){opacity:.45}
+.tiles li.hid img{cursor:default}
 /* menu photo crop: a 16:10 frame dragged over the photo, the rest dimmed */
 #cropdlg{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:20px 22px;max-width:94vw}
 #cropdlg::backdrop{background:#0009}

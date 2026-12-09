@@ -233,6 +233,21 @@ with sync_playwright() as p:
         ok(c6 and pg6.evaluate(f"!!__fs.writes['assets/home/t/{c6[-1]['imgs'][0]}.jpg']"), 'the new tab gets its small menu photo')
         ok(c6 and c6[-1]['name'] == 'Zz Tab' and c6[-1]['info'] == 'Night' and len(c6[-1]['imgs']) == 1 and c6[-1]['imgs'][0].startswith(host + '-'), f'the new tab is saved with its photo: {c6[-1] if c6 else None}')
 
+    # hide: a photo leaves the page (and the archive) but stays in the editor and on disk; show brings it back at the end
+    pg8 = pg.context.browser.new_page(); pg8.add_init_script(FAKE_DIR); pg8.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg8.goto(B + 'tools/pages.html'); pg8.wait_for_selector('.tiles li'); pg8.select_option('#page', 'photography|soualem|'); pg8.wait_for_timeout(200)
+    pg8.click('.tiles li[data-i="0"] [data-a="hide"]'); pg8.click('.tiles li[data-i="0"] [data-a="hide"]')  # orig[0], then orig[1]
+    ok(pg8.locator('.tiles li.hid').count() == 2 and 'hidden' in pg8.text_content('#counts'), 'hidden photos stay in the editor, dimmed')
+    pg8.click('.tiles li.hid[data-h="1"] [data-a="show"]')  # orig[1] back, at the end
+    pg8.click('#save'); pg8.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+    ok(pg8.text_content('#errors') == '', 'hide save error: ' + pg8.text_content('#errors'))
+    h8, ph8, rm8 = pg8.evaluate("[__fs.writes['index.html'], __fs.writes['data/photos.json'], __fs.removed]")
+    l8 = re.search(r"^    \{id:'soualem'.*$", h8 or '', re.M).group(0)
+    ok(f'hid:["{orig[0]}"], imgs:' in l8 and json.loads('[' + re.search(r'imgs:\[(.*?)\]', l8).group(1) + ']') == orig[2:] + [orig[1]], f'hid saved before imgs, shown one last: {l8[:200]}')
+    r8 = {r['id']: r for r in json.loads(ph8)}
+    ok(r8[orig[0]].get('hidden') is True and 'hidden' not in r8[orig[1]], 'the archive record is flagged hidden, the shown one is not')
+    ok(not {f'assets/home/{orig[0]}.jpg', f'assets/archive/t/{orig[0]}.jpg'} & set(rm8), f'a hidden photo keeps its files: {rm8}')  # its small menu copy may go: the menu shows another
+
     # a page with tabs, opened as itself: → moves a tab, undo puts it back; a tab's menu photo is its own; Save writes both, nothing else
     pg7 = pg.context.browser.new_page(); pg7.add_init_script(FAKE_DIR); pg7.route('**/__can-save', lambda r: r.fulfill(status=404))
     pg7.goto(B + 'tools/pages.html'); pg7.wait_for_selector('.tiles li')
