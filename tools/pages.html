@@ -6,15 +6,13 @@
 <meta name="robots" content="noindex">
 <title>Page editor</title>
 <link rel="stylesheet" href="tag.css">
-<link rel="stylesheet" href="pages.css?v=7">
+<link rel="stylesheet" href="pages.css?v=8">
 </head>
 <body>
 <!-- Private tool, linked from nowhere: arrange a page's photos by hand (order, remove, menu photo, featured, add from files).
      Open it on the local server (python3 -m http.server … → /tools/pages.html). Chrome/Edge save into the site folder. -->
 <header>
   <h1>Page editor</h1>
-  <select id="page" aria-label="Page"></select>
-  <a id="open" href="../" target="_blank" rel="noopener">view ↗</a>
   <button id="new" type="button">new page</button>
   <button id="rename" type="button">rename</button>
   <button id="editinfo" type="button">edit info</button>
@@ -26,6 +24,12 @@
   <button id="discard" type="button" hidden>discard</button>
   <button id="save">Save</button>
 </header>
+<nav class="secbar" aria-label="What to edit">
+  <span id="secs" role="group" aria-label="Section"></span>
+  <span role="group" aria-label="Section menus"><button type="button" id="selbtn">Selected work</button><button type="button" id="laybtn">Layout</button></span>
+  <select id="page" aria-label="Page"></select>
+  <a id="open" href="../" target="_blank" rel="noopener">view ↗</a>
+</nav>
 <div id="errors" role="alert"></div>
 <div class="subbar">
   <span id="counts"></span>
@@ -71,6 +75,6 @@
   </div>
   <div class="pv-stage"><button type="button" id="pv-p" aria-label="Previous">←</button><img id="pv-img" alt=""><button type="button" id="pv-n" aria-label="Next">→</button></div>
 </dialog>
-<script type="module" src="pages.js?v=7"></script>
+<script type="module" src="pages.js?v=8"></script>
 </body>
 </html>

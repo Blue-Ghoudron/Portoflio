@@ -33,7 +33,7 @@ function doUndo(){
     }
   }
   dirty = deletedPages.length > 0 || Object.keys(labelEdits).length > 0 || [...edits.values()].some(e => e.touched);
-  options(); if ([...$('#page').options].some(o => o.value === snap.key)) $('#page').value = snap.key;
+  options(snap.key);
   $('#status').textContent = dirty ? 'undone (unsaved changes)' : 'undone';
   syncBar(); draw();
   if ($('#preview').open) { const e = page(); if (!e.imgs?.length) $('#preview').close(); else openPreview(Math.min(pvAt, e.imgs.length - 1)); }
@@ -44,18 +44,24 @@ async function load(){
   const [html, lab, ph] = await Promise.all([get('index.html'), get('assets/home/labels.js'), get('data/photos.json')]);
   WORK = readWork(html); labels = readLabels(lab); photos = JSON.parse(ph); const sel = readSelected(html); picked = Object.fromEntries(WORK.map(s => [s.id, selection(WORK, sel, photos, s.id)]));
   edits = new Map(); added = {}; crops = {}; labelEdits = {}; deletedPages = []; dirty = false; undoStack = []; syncBar();
-  options();
-  if ([...$('#page').options].some(o => o.value === keep)) $('#page').value = keep;  // else the first page
+  options(keep);  // else that section's Selected work
 }
 
-function options(){
-  $('#page').innerHTML = `<optgroup label="Home">${WORK.map(s => `<option value="selected|${s.id}">Selected work · ${esc(s.name)}</option>`).join('')}</optgroup>`
-    + `<optgroup label="Menu">${WORK.map(s => `<option value="order|${s.id}">Layout · ${esc(s.name)}</option>`).join('')}</optgroup>`
-    // one list per menu group (Photography · Places, Photography · Music …), in menu order
-    + WORK.flatMap(s => [...new Set(s.projects.map(p => p.group))].map(g => `<optgroup label="${esc(s.name)}${g ? ' · ' + esc(g) : ''}">${s.projects.filter(p => p.group === g && !p.boulevard).flatMap(p => p.cats
+// the list holds one section: its pages, one group per menu group, in menu order; Selected work and Layout are its buttons
+// (hidden options, so the closed list still names them). k: the page to show; its section's list is built around it
+function options(k = $('#page').value){
+  const [a, b] = k.split('|'), s = WORK.find(x => x.id === a) || WORK.find(x => x.id === b) || WORK[0];
+  $('#page').innerHTML = `<option value="selected|${s.id}" hidden>Selected work · ${esc(s.name)}</option><option value="order|${s.id}" hidden>Layout · ${esc(s.name)}</option>`
+    + [...new Set(s.projects.map(p => p.group))].map(g => `<optgroup label="${esc(g || s.name)}">${s.projects.filter(p => p.group === g && !p.boulevard).flatMap(p => p.cats
     ? [`<option value="${s.id}|${p.id}|">${esc(p.name)} · all tabs</option>`, ...p.cats.map(c => `<option value="${s.id}|${p.id}|${esc(c.name)}">${esc(p.name)} · ${esc(c.name)}</option>`)]
-    : [`<option value="${s.id}|${p.id}|">${esc(p.name)}</option>`]).join('')}</optgroup>`)).join('');
+    : [`<option value="${s.id}|${p.id}|">${esc(p.name)}</option>`]).join('')}</optgroup>`).join('');
+  $('#page').value = [...$('#page').options].some(o => o.value === k) ? k : `selected|${s.id}`;
+  $('#secs').innerHTML = WORK.map(x => `<button type="button" data-sid="${x.id}" aria-pressed="${x === s}">${esc(x.name)}</button>`).join('');
 }
+const secOf = () => { const [a, b] = $('#page').value.split('|'); return a === 'selected' || a === 'order' ? b : a; };
+$('#secs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { options(`${$('#page').value.startsWith('order|') ? 'order' : 'selected'}|${b.dataset.sid}`); draw(); } });
+$('#selbtn').addEventListener('click', () => { options(`selected|${secOf()}`); draw(); });
+$('#laybtn').addEventListener('click', () => { options(`order|${secOf()}`); draw(); });
 
 // a new page: it exists in this editor until saved, which needs at least one photo
 const grouped = sid => WORK.find(s => s.id === sid).projects.some(p => p.group);
@@ -79,7 +85,7 @@ $('#newform').addEventListener('submit', ev => {
     const err = !name || name.includes('|') ? 'a name, please (no |)' : inside.cats.some(c => key(c.name) === key(name)) ? `"${inside.name}" already has a tab called ${name}` : '';
     if (err) { ev.preventDefault(); $('#nerr').textContent = err; return; }
     inside.cats.push({name, info: $('#ninfo').value.trim(), imgs: [], fresh: true});
-    options(); $('#page').value = `${sec.id}|${inside.id}|${name}`; change();
+    options(`${sec.id}|${inside.id}|${name}`); change();
     $('#status').textContent = 'new tab: add its photos, then save'; return;
   }
   const taken = new Set([...WORK.flatMap(s => [s.id, ...s.projects.map(p => p.id)]), ...deletedPages.map(d => d.id)]);  // a deleted page's id is not reused: Save removes it, Undo brings it back
@@ -88,7 +94,7 @@ $('#newform').addEventListener('submit', ev => {
   sec.projects.push({id, ...(group && {group}), name, info: $('#ninfo').value.trim(), ...(sec.projects.every(p => p.poster) && {poster: true}), imgs: [], fresh: true});
   const o = edits.get('order|' + sec.id), g = group || undefined;  // a page order already open: the new page joins its group, last
   if (o) (o.groups.find(x => x.name === g) || o.groups[o.groups.push({name: g, ids: []}) - 1]).ids.push(id);
-  options(); $('#page').value = `${sec.id}|${id}|`; change();
+  options(`${sec.id}|${id}|`); change();
   $('#status').textContent = 'new page: add its photos, then save';
 });
 
@@ -127,6 +133,7 @@ const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.s
 
 function draw(focus){
   const e = page(), photo = !e.p.poster && !e.selected, th = e.th || e.imgs?.[0];
+  $('#selbtn').setAttribute('aria-pressed', !!e.selected); $('#laybtn').setAttribute('aria-pressed', !!e.order);
   $('#thadd').hidden = $('#rename').hidden = $('#editinfo').hidden = !!(e.selected || e.order); $('.add').hidden = !!(e.selected || e.order || e.main);  // photos go into a tab
   $('#open').href = liveHref(e);
   const tabTh = c => c.th || c.imgs[0];
@@ -143,7 +150,7 @@ function draw(focus){
       <div class="meta"><b>${String(++n).padStart(2, '0')}</b><span>${esc(p.name)}</span></div>
       <div class="tools"><button data-a="left" aria-label="Move ${esc(p.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(p.name)} later">→</button></div></li>`; }).join('')).join('');
   } else if (e.main) {  // one tile per tab, keyed by its place; the picture opens the tab
-    const k = $('#page').value; options(); $('#page').value = k;  // the list shows the tabs in their new order
+    options();  // the list shows the tabs in their new order
     tiles.innerHTML = e.p.cats.map((c, i) => `<li draggable="true" data-i="${i}"><img draggable="false" src="${esc(menuSrc(tabTh(c)))}" alt="Open ${esc(c.name)}" loading="lazy">
       <div class="meta"><b>${String(i + 1).padStart(2, '0')}</b><span>↳ ${esc(c.name)} · ${c.imgs.length} photo${c.imgs.length === 1 ? '' : 's'}</span></div>
       <div class="tools"><button data-a="left" aria-label="Move ${esc(c.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(c.name)} later">→</button><button data-a="th" aria-pressed="${e.th === tabTh(c)}" title="Use this tab's photo as the page's menu photo">menu</button></div></li>`).join('');
@@ -258,7 +265,7 @@ addEventListener('drop', ev => {
 $('#rename').addEventListener('click', () => {
   const k = $('#page').value, e = page(), name = prompt('Page name', e.p.name)?.trim();
   if (!name || name === e.p.name) return;
-  snapshot(); e.p.name = name; options(); $('#page').value = k; change();
+  snapshot(); e.p.name = name; options(k); change();
 });
 $('#editinfo').addEventListener('click', () => {
   const e = page(); if (e.selected || e.order) return;
@@ -279,7 +286,7 @@ $('#infoform').addEventListener('submit', ev => {
   if (nextInfo === e.info && nextBio === e.bio && nextGrp === e.group) return;
   const k = $('#page').value;
   snapshot(); e.info = nextInfo; e.bio = nextBio;
-  if (nextGrp && nextGrp !== e.group) { e.group = nextGrp; e.p.group = nextGrp; edits.delete('order|' + e.sid); options(); $('#page').value = k; }
+  if (nextGrp && nextGrp !== e.group) { e.group = nextGrp; e.p.group = nextGrp; edits.delete('order|' + e.sid); options(k); }
   change();
 });
 $('#delpage').addEventListener('click', () => {
@@ -290,7 +297,7 @@ $('#delpage').addEventListener('click', () => {
   sec.projects.splice(at, 1);
   deletedPages.push({sid: e.sid, id: e.p.id, orig: e.p.fresh ? [] : [...e.orig, ...(e.p.th ? [e.p.th] : [])], p: e.p, at});
   edits.delete($('#page').value); edits.delete('order|' + e.sid);
-  dirty = true; options(); $('#page').selectedIndex = 0; $('#status').textContent = `deleted "${e.p.name}" (save to apply)`; syncBar(); draw();
+  dirty = true; options(`selected|${e.sid}`); $('#status').textContent = `deleted "${e.p.name}" (save to apply)`; syncBar(); draw();
 });
 $('#undo').addEventListener('click', doUndo);
 $('#discard').addEventListener('click', async () => { if (!dirty || confirm('Discard all unsaved changes?')) { await load(); draw(); $('#status').textContent = 'discarded'; } });

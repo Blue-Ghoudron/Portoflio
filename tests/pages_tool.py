@@ -59,14 +59,16 @@ with sync_playwright() as p:
     ok('no camera line' in pg.locator('.tiles li.new').inner_text(), 'a web copy has no camera line')
     ok((tile(0, 'star').get_attribute('aria-pressed') == 'true') != was, 'the star flips')
     # Selected work: starts from what the site shows, gets the starred photo at the end; reorder, take one out
-    pg.select_option('#page', 'selected|photography'); pg.wait_for_timeout(200)
+    pg.click('#selbtn'); pg.wait_for_timeout(200)  # the section's Selected work
+    ok(pg.input_value('#page') == 'selected|photography' and pg.locator('#page optgroup option[value^="design|"]').count() == 0, 'Selected work is a button; the list holds this section only')
     sel = pg.eval_on_selector_all('.tiles li', 'ls => ls.map(l => l.dataset.id)')
     ok((orig[1] in sel) != was and (was or sel[-1] == orig[1]), f'starring adds at the end, unstarring takes out: {sel[-3:]}')
     ok(pg.locator('.add:not([hidden])').count() == 0 and pg.locator('[data-a=th], [data-a=star]').count() == 0, 'no menu photo, star or add on Selected work')
     tile(0, 'right').click(); tile(1, 'x').click()
     want_sel = [sel[1]] + sel[2:]
     # Design: every poster until chosen; take the first one out
-    pg.select_option('#page', 'selected|design'); pg.wait_for_timeout(200)
+    pg.click('#secs [data-sid=design]'); pg.wait_for_timeout(200)  # another section: its Selected work
+    ok(pg.input_value('#page') == 'selected|design', f'a section button keeps Selected work: {pg.input_value("#page")}')
     des = pg.eval_on_selector_all('.tiles li', 'ls => ls.map(l => l.dataset.id)')
     saved_des = json.loads(re.search(r'^const SELECTED = (\{.*\});$', html, re.M).group(1)).get('design') or []
     ok(len(des) == (len(saved_des) or 39), f'design selection starts as the site shows it (its list, else every poster): {len(des)}')
@@ -75,7 +77,8 @@ with sync_playwright() as p:
     sec = re.search(r"^  \{id:'photography'.*?^  \]\},", html, re.M | re.S).group(0)
     projs = re.findall(r"^    \{id:'([^']+)'(?:, group:'([^']+)')?", sec, re.M)
     groups = list(dict.fromkeys(g for _, g in projs)); grp = lambda g: [i for i, gg in projs if gg == g]
-    pg.select_option('#page', 'order|photography'); pg.wait_for_timeout(200)
+    pg.click('#secs [data-sid=photography]'); pg.click('#laybtn'); pg.wait_for_timeout(200)
+    ok(pg.input_value('#page') == 'order|photography' and pg.get_attribute('#laybtn', 'aria-pressed') == 'true', 'Layout button')
     heads = lambda: pg.eval_on_selector_all('.tiles li.ghead b', 'bs => bs.map(b => b.textContent)')
     ok(heads() == groups, f'groups in menu order: {heads()} vs {groups}')
     pg.click('.tiles li[data-i="g1"] [data-a="up"]')

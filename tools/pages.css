@@ -1,7 +1,13 @@
 /* Page editor: on top of tag.css (same plain tool look) */
 header{flex-wrap:wrap;gap:8px}
 header :is(h1,button,a,.add,#status){white-space:nowrap}
-#page{padding:5px 8px;border:1px solid var(--line);background:none;max-width:240px}
+#page{padding:5px 8px;border:1px solid var(--line);background:none;max-width:300px}
+/* what to edit: a section, then its Selected work, its Layout or one of its pages */
+.secbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 20px 0}
+.secbar [role=group]{display:inline-flex}
+.secbar [role=group] button{padding:5px 12px;border:1px solid var(--line);margin-left:-1px;background:none;color:var(--ink);cursor:pointer;font:inherit}
+.secbar [role=group] button:first-child{margin-left:0}
+.secbar [role=group] button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);position:relative}
 .add{padding:5px 10px;border:1px solid var(--ink);cursor:pointer}
 .add input{position:absolute;width:1px;height:1px;opacity:0}
 .add:focus-within{outline:2px solid var(--sel);outline-offset:2px}
