@@ -14,7 +14,7 @@ test('reorder and menu photo round-trip through index.html', () => {
   const s = proj(readWork(html), 'soualem'), imgs = [...s.imgs].reverse();
   const w = readWork(editIndex(html, {proj: 'soualem', imgs, th: imgs[0]}));
   assert.deepEqual(proj(w, 'soualem').imgs, imgs); assert.equal(proj(w, 'soualem').th, imgs[0]);
-  assert.deepEqual(proj(w, 'jazz').imgs, proj(readWork(html), 'jazz').imgs);  // other pages untouched
+  assert.deepEqual(proj(w, 'foton-opening').imgs, proj(readWork(html), 'foton-opening').imgs);  // other pages untouched
 });
 
 test('hidden photos: hid:[…] before imgs, the site still reads imgs; [] drops the list', () => {
@@ -140,7 +140,7 @@ test('page order: whole pages move, groups follow their first page, other sectio
 
 test('rename: the page line only, quotes survive, categories keep theirs', () => {
   const w = readWork(editIndex(html, {proj: 'soualem', imgs: proj(readWork(html), 'soualem').imgs, name: "Soualem's Fields"}));
-  assert.equal(proj(w, 'soualem').name, "Soualem's Fields"); assert.equal(proj(w, 'jazz').name, proj(readWork(html), 'jazz').name);
+  assert.equal(proj(w, 'soualem').name, "Soualem's Fields"); assert.equal(proj(w, 'foton-opening').name, proj(readWork(html), 'foton-opening').name);
   const p = proj(readWork(html), 'personal'), c = readWork(editIndex(html, {proj: 'personal', cat: 'C-02', imgs: p.cats[1].imgs, name: 'Personal'}));
   assert.equal(proj(c, 'personal').name, 'Personal'); assert.deepEqual(proj(c, 'personal').cats.map(x => x.name), p.cats.map(x => x.name));
 });
@@ -156,7 +156,7 @@ test('edit info, move group, and delete project safely', () => {
   assert.equal(proj(c, 'personal').info, p.info);
   const del = readWork(deleteProject(html, 'photography', 'soualem'));
   assert.equal(proj(del, 'soualem'), undefined);
-  assert.ok(proj(del, 'jazz'));
+  assert.ok(proj(del, 'foton-opening'));
   const delMulti = readWork(deleteProject(html, 'design', 'personal'));
   assert.equal(proj(delMulti, 'personal'), undefined);
   assert.ok(proj(delMulti, 'aac'));

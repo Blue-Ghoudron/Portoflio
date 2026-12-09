@@ -322,12 +322,16 @@ const WORK = [
       {name:'Nanofunk', th:'x369338_339662', info:'American Arts Center · 28.07.2025', imgs:["x369338_339662", "x212033_187187", "x374118_196552", "x310513_96852"]},
       {name:'Mega Ran & Nanofunk', th:'megaran-nanofunk-0006', info:'American Arts Center · 02.05.2026', imgs:["megaran-nanofunk-0006", "megaran-nanofunk-0055", "megaran-nanofunk-0097", "megaran-nanofunk-0124", "megaran-nanofunk-0128", "megaran-nanofunk-0129"]}
     ]},
-    {id:'jazz', group:'Music', name:'Jazz', th:'jazz-0037-2', info:'American Arts Center · 16.05.2025', imgs:["jazz-0037-2", "jazz-8843", "jazz-8933", "jazz-8859", "jazz-0005", "jazz-0032", "jazz-8819", "x212203_272216", "x419019_144295", "x100262_436316", "x779934_841075", "x171283_202206", "x924209_35169", "x86830_191438", "x598080_647526", "jazz-8801", "jazz-8800", "jazz-0053", "jazz-0054", "jazz-0076", "jazz-0011-2"]},
-    {id:'summer-sessions', group:'Music', name:'Summer Sessions', th:'x19901_61074', info:"liquid.bridge · Seamen's Club Casablanca · 22.08.2026", imgs:["x627811_787172", "x212123_298179", "x429051_116215", "x19901_61074", "x598590_156911", "x501188_613690", "x227090_463441", "x316163_761898", "x823059_615258", "x613504_703056", "x609377_644968", "x980983_323513", "x562246_550939", "x996677_378388", "x520530_220013", "x241472_359800", "x738420_540762"]},
-    {id:'hellboy-mehdi', group:'Music', name:'Mehdi Ainak & Hellboy', info:'lapero.marrokii · 27.06.2025', imgs:["x423896_575352", "x426054_884570", "x258727_548040", "x250810_951131", "x123906_781973", "x468228_490555", "x385030_955491"]},
-    {id:'ayoub-hattab', group:'Music', name:'Ayoub Hattab', th:'x200018_298173', info:'American Arts Center · 13.06.2025', imgs:["x839456_462094", "x395082_452071", "x774752_688224", "x93155_981252", "x296914_894376", "x200018_298173"]},
-    {id:'jamila', group:'Music', name:'Jamila & the Other Heroes', th:'jamila-9159-2', info:'American Arts Center · 22.11.2025', imgs:["x514453_36871", "x314200_830168", "x659645_176854", "x53647_656038", "x669414_780304", "x272404_386440", "x92561_931639"]},
-    {id:'noches', group:'Music', name:'Noches de Ramadán', info:'Jinān Al Andalus · American Arts Center · 24.02.2026', imgs:['x334930_867208','x833362_974196','x525055_910195']},
+    {id:'concerts', group:'Music', name:'Concerts', th:'x774752_688224', info:'American Arts Center', cats:[
+      {name:'Jazz', th:'jazz-0005', info:'American Arts Center · 16.05.2025', imgs:["jazz-0037-2", "jazz-8843", "jazz-8933", "jazz-8859", "jazz-0005", "jazz-0032", "jazz-8819", "x212203_272216", "x419019_144295", "x100262_436316", "x779934_841075", "x171283_202206", "x924209_35169", "x86830_191438", "x598080_647526", "jazz-8801", "jazz-8800", "jazz-0053", "jazz-0054", "jazz-0076", "jazz-0011-2"]},
+      {name:'Ayoub Hattab', th:'x296914_894376', info:'American Arts Center · 13.06.2025', imgs:["x839456_462094", "x395082_452071", "x774752_688224", "x93155_981252", "x296914_894376", "x200018_298173"]},
+      {name:'Jamila & the Other Heroes', th:'x314200_830168', info:'American Arts Center · 22.11.2025', imgs:["x514453_36871", "x314200_830168", "x659645_176854", "x53647_656038", "x669414_780304", "x272404_386440", "x92561_931639"]},
+      {name:'Noches de Ramadán', info:'Jinān Al Andalus · American Arts Center · 24.02.2026', imgs:['x334930_867208','x833362_974196','x525055_910195']}
+    ]},
+    {id:'clubs', group:'Music', name:'Clubs', th:'x613504_703056', info:'', cats:[
+      {name:'Mehdi Ainak & Hellboy', info:'lapero.marrokii · 27.06.2025', imgs:["x423896_575352", "x426054_884570", "x258727_548040", "x250810_951131", "x123906_781973", "x468228_490555", "x385030_955491"]},
+      {name:'Summer Sessions', th:'x19901_61074', info:"liquid.bridge · Seamen's Club Casablanca · 22.08.2026", imgs:["x627811_787172", "x212123_298179", "x429051_116215", "x19901_61074", "x598590_156911", "x501188_613690", "x227090_463441", "x316163_761898", "x823059_615258", "x613504_703056", "x609377_644968", "x980983_323513", "x562246_550939", "x996677_378388", "x520530_220013", "x241472_359800", "x738420_540762"]}
+    ]},
     {id:'casablanca', group:'Places', name:'Casablanca', th:'casablanca-0001-web-2', info:'Street · Casablanca', cats:[
       {name:'Casaverde', info:'26.11.2026', th:'casablanca-0005', hid:["casablanca-0007"], imgs:["casablanca-0004", "casablanca-0009", "casablanca-0001", "casablanca-0005", "casablanca-0008", "casablanca-0002", "casablanca-0003", "casablanca-0006", "casablanca-0010"]},
       {name:'Sidi Maarouf', info:'Technopark', th:'x411481_68888', imgs:["x411481_68888", "x169644_27564", "x14623_427216", "x834196_468265", "x85059_293734", "x332736_294398", "x462034_691835", "x900148_507081"]},
@@ -455,7 +459,7 @@ archive().then(m => m.load()).then(d => { const n = nav.querySelector('.arch .n'
 WORK.forEach(s => { if (s.id !== 'photography') nav.querySelector(`[data-sec="${s.id}"] .selw .n`).textContent = sectionList(s).length; });
 function openSec(id){ const s = nav.querySelector(`[data-sec="${id}"]`); if (s) setOpen(s, true); }
 
-const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi', 'augmented-cube': 'rooftop-sessions/augmented-cube', 'disco-atlas': 'rooftop-sessions/disco-atlas', 'nanofunk': 'rooftop-sessions/nanofunk', 'megaran-nanofunk': 'rooftop-sessions/mega-ran-nanofunk'};  // pages that became series: old links still land on them
+const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi', 'augmented-cube': 'rooftop-sessions/augmented-cube', 'disco-atlas': 'rooftop-sessions/disco-atlas', 'nanofunk': 'rooftop-sessions/nanofunk', 'megaran-nanofunk': 'rooftop-sessions/mega-ran-nanofunk', 'jazz': 'concerts/jazz', 'ayoub-hattab': 'concerts/ayoub-hattab', 'jamila': 'concerts/jamila-the-other-heroes', 'noches': 'concerts/noches-de-ramad-n', 'hellboy-mehdi': 'clubs/mehdi-ainak-hellboy', 'summer-sessions': 'clubs/summer-sessions'};  // pages that became series: old links still land on them
 function render(){
   const [path, query = ''] = location.hash.slice(1).split('?'), [sid, pid, room] = path.split('/');
   const wasLbv = document.body.classList.contains('lbv-on');
