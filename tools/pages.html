@@ -6,36 +6,42 @@
 <meta name="robots" content="noindex">
 <title>Page editor</title>
 <link rel="stylesheet" href="tag.css">
-<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="pages.css?v=14">
 </head>
 <body>
 <!-- Private tool, linked from nowhere: arrange a page's photos by hand (order, remove, menu photo, featured, add from files).
      Open it on the local server (python3 -m http.server … → /tools/pages.html). Chrome/Edge save into the site folder. -->
 <header>
   <h1>Page editor</h1>
-  <select id="page" aria-label="Page"></select>
-  <a id="open" href="../" target="_blank" rel="noopener">view ↗</a>
   <button id="new" type="button">new page</button>
   <button id="rename" type="button">rename</button>
   <button id="editinfo" type="button">edit info</button>
   <label class="add">add photos<input type="file" id="files" accept="image/jpeg" multiple></label>
   <label class="add" id="thadd">menu photo from a file<input type="file" id="thfile" accept="image/jpeg"></label>
-  <span id="thnow" hidden>menu: <img alt="Menu photo, not shown on the page"></span>
+  <button type="button" id="thnone" hidden aria-pressed="false" title="Show only the page's name in the menu, its series keep their photos">no menu photo</button>
+  <button type="button" id="thnow" hidden title="Menu photo: click to crop it"><img alt="Menu photo: crop it"></button>
   <span id="status" aria-live="polite"></span>
   <button id="undo" type="button" disabled title="Undo (Ctrl+Z)">undo</button>
   <button id="discard" type="button" hidden>discard</button>
   <button id="save">Save</button>
 </header>
+<nav class="secbar" aria-label="What to edit">
+  <span id="secs" role="group" aria-label="Section"></span>
+  <span role="group" aria-label="Section menus"><button type="button" id="selbtn">Selected work</button><button type="button" id="laybtn">Layout</button></span>
+  <select id="page" aria-label="Page"></select>
+  <a id="open" href="../" target="_blank" rel="noopener">view ↗</a>
+</nav>
 <div id="errors" role="alert"></div>
 <div class="subbar">
   <span id="counts"></span>
-  <p class="how">Click photo to cull · Drag or ← → to move · Drop JPEGs to add · Ctrl+Z undoes · <b>#1</b> sends first · ★ = Selected (1–6 on Home).</p>
+  <p class="how">Click photo to cull · Drag or ← → to move · Drop JPEGs to add · Ctrl+Z undoes · <b>hide</b> takes a photo off the site but keeps it · <b>#1</b> sends first · ★ = Selected (1–6 on Home).</p>
   <div class="sizes" role="group" aria-label="Tile size"><button type="button" data-sz="s">S</button><button type="button" data-sz="m" aria-pressed="true">M</button><button type="button" data-sz="l">L</button></div>
 </div>
 <ol class="tiles" aria-label="Photos of this page, in order"></ol>
 <dialog id="newdlg" aria-labelledby="newh"><form method="dialog" id="newform">
   <h2 id="newh">New page</h2>
   <label>section <select id="nsec"></select></label>
+  <label>inside page <select id="nin"></select></label>
   <label>name <input id="nname" required autocomplete="off"></label>
   <label id="ngrp">menu group <input id="ngroup" list="groups" autocomplete="off" placeholder="an existing group, or a new one"><datalist id="groups"></datalist></label>
   <label>line under the title <input id="ninfo" autocomplete="off" placeholder="optional, e.g. Casablanca · 12.04.2026"></label>
@@ -45,9 +51,16 @@
 <dialog id="infodlg" aria-labelledby="infoh"><form method="dialog" id="infoform">
   <h2 id="infoh">Page details</h2>
   <label>line under the title <input id="ival" autocomplete="off" placeholder="e.g. American Arts Center · 16.05.2025"></label>
+  <label>bio <textarea id="ibio" rows="6" placeholder="optional: a few lines about this page. Each line is a paragraph."></textarea></label>
   <label id="igrpwrap">menu group <input id="igrp" list="groups" autocomplete="off"></label>
   <div class="row"><button type="button" id="delpage" class="danger">delete page</button><span class="spacer"></span><button value="cancel" formnovalidate>cancel</button><button value="ok" class="go">update</button></div>
 </form></dialog>
+<dialog id="cropdlg" aria-labelledby="croph">
+  <h2 id="croph">Menu photo</h2>
+  <p class="how">Drag to move · drag a corner to resize · Enter to use<br>Keys: arrows move, + − resize</p>
+  <div class="cropstage"><img id="crop-img" alt=""><div id="crop-frame" tabindex="0" aria-label="Crop frame: arrow keys move it, + and − resize it, Enter uses it"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+  <div class="row"><button type="button" id="crop-x">cancel</button><button type="button" id="crop-whole">whole photo</button><button type="button" id="crop-ok" class="go">use crop</button></div>
+</dialog>
 <dialog id="preview" aria-label="Photo preview">
   <div class="pv-top">
     <span id="pv-cap"></span>
@@ -56,12 +69,13 @@
       <button type="button" id="pv-first" title="Make #1 (1)">#1</button>
       <button type="button" id="pv-th" title="Set menu cover (M)">menu</button>
       <button type="button" id="pv-star" title="Selected work (S)">☆</button>
+      <button type="button" id="pv-hide" title="Hide: off the site, kept here (H)">hide</button>
       <button type="button" id="pv-del" title="Remove photo (Del)">remove</button>
       <button type="button" id="pv-x" aria-label="Close">×</button>
     </div>
   </div>
   <div class="pv-stage"><button type="button" id="pv-p" aria-label="Previous">←</button><img id="pv-img" alt=""><button type="button" id="pv-n" aria-label="Next">→</button></div>
 </dialog>
-<script type="module" src="pages.js"></script>
+<script type="module" src="pages.js?v=16"></script>
 </body>
 </html>

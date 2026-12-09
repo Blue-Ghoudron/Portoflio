@@ -46,7 +46,11 @@ with sync_playwright() as p:
     tile(1, 'x').click()                            # o1 o2 o3 ...   (o0 removed)
     was = tile(0, 'star').get_attribute('aria-pressed') == 'true'  # your selection may already hold o1
     tile(0, 'star').click()                         # o1 in or out of Selected work
-    tile(2, 'th').click()                           # o3 menu photo
+    tile(2, 'th').click()                           # o3 menu photo: the crop window opens
+    pg.wait_for_selector('#cropdlg[open]'); f0 = pg.locator('#crop-frame').bounding_box()
+    pg.keyboard.press('Shift+ArrowDown'); pg.keyboard.press('ArrowRight'); f1 = pg.locator('#crop-frame').bounding_box()
+    ok(abs(f0['width'] / f0['height'] - 1.6) < .02 and f1 != f0, f'a 16:10 frame the arrow keys move: {f0} → {f1}')
+    pg.click('#crop-ok'); pg.wait_for_selector('#cropdlg', state='hidden')  # use crop closes the window
     pg.once('dialog', lambda d: d.accept("Soualem's Fields")); pg.click('#rename')
     ok("Soualem's Fields" in pg.locator('#page option:checked').inner_text(), 'rename shows in the page list')
     pg.set_input_files('#files', files=[{'name': 'IMG_7777.jpg', 'mimeType': 'image/jpeg',
@@ -55,14 +59,16 @@ with sync_playwright() as p:
     ok('no camera line' in pg.locator('.tiles li.new').inner_text(), 'a web copy has no camera line')
     ok((tile(0, 'star').get_attribute('aria-pressed') == 'true') != was, 'the star flips')
     # Selected work: starts from what the site shows, gets the starred photo at the end; reorder, take one out
-    pg.select_option('#page', 'selected|photography'); pg.wait_for_timeout(200)
+    pg.click('#selbtn'); pg.wait_for_timeout(200)  # the section's Selected work
+    ok(pg.input_value('#page') == 'selected|photography' and pg.locator('#page optgroup option[value^="design|"]').count() == 0, 'Selected work is a button; the list holds this section only')
     sel = pg.eval_on_selector_all('.tiles li', 'ls => ls.map(l => l.dataset.id)')
     ok((orig[1] in sel) != was and (was or sel[-1] == orig[1]), f'starring adds at the end, unstarring takes out: {sel[-3:]}')
     ok(pg.locator('.add:not([hidden])').count() == 0 and pg.locator('[data-a=th], [data-a=star]').count() == 0, 'no menu photo, star or add on Selected work')
     tile(0, 'right').click(); tile(1, 'x').click()
     want_sel = [sel[1]] + sel[2:]
     # Design: every poster until chosen; take the first one out
-    pg.select_option('#page', 'selected|design'); pg.wait_for_timeout(200)
+    pg.click('#secs [data-sid=design]'); pg.wait_for_timeout(200)  # another section: its Selected work
+    ok(pg.input_value('#page') == 'selected|design', f'a section button keeps Selected work: {pg.input_value("#page")}')
     des = pg.eval_on_selector_all('.tiles li', 'ls => ls.map(l => l.dataset.id)')
     saved_des = json.loads(re.search(r'^const SELECTED = (\{.*\});$', html, re.M).group(1)).get('design') or []
     ok(len(des) == (len(saved_des) or 39), f'design selection starts as the site shows it (its list, else every poster): {len(des)}')
@@ -71,7 +77,8 @@ with sync_playwright() as p:
     sec = re.search(r"^  \{id:'photography'.*?^  \]\},", html, re.M | re.S).group(0)
     projs = re.findall(r"^    \{id:'([^']+)'(?:, group:'([^']+)')?", sec, re.M)
     groups = list(dict.fromkeys(g for _, g in projs)); grp = lambda g: [i for i, gg in projs if gg == g]
-    pg.select_option('#page', 'order|photography'); pg.wait_for_timeout(200)
+    pg.click('#secs [data-sid=photography]'); pg.click('#laybtn'); pg.wait_for_timeout(200)
+    ok(pg.input_value('#page') == 'order|photography' and pg.get_attribute('#laybtn', 'aria-pressed') == 'true', 'Layout button')
     heads = lambda: pg.eval_on_selector_all('.tiles li.ghead b', 'bs => bs.map(b => b.textContent)')
     ok(heads() == groups, f'groups in menu order: {heads()} vs {groups}')
     pg.click('.tiles li[data-i="g1"] [data-a="up"]')
@@ -98,6 +105,7 @@ with sync_playwright() as p:
     line = re.search(r"^    \{id:'soualem'.*$", w.get('index.html', ''), re.M)
     ok(line and json.loads('[' + re.search(r'imgs:\[(.*?)\]', line.group(0)).group(1) + ']') == want, 'saved order')
     ok(line and f"th:'{orig[3]}'" in line.group(0), 'saved menu photo')
+    ok(pg.evaluate(f"(async b => b && (await createImageBitmap(b)).width + 'x' + (await createImageBitmap(b)).height)(__fs.writes['assets/home/t/{orig[3]}.jpg'])") == '192x120', 'the crop is written as the 192x120 menu copy')
     ok(re.search(r'labels\.js\?v=[0-9a-f]{8}"', w.get('index.html', '')), 'labels.js cache-buster')
     ok(f'"{orig[0]}"' not in w.get('assets/home/labels.js', f'"{orig[0]}"'), 'removed photo loses its caption')
     recs = {r['id']: r for r in json.loads(w.get('data/photos.json', '[]'))}
@@ -118,7 +126,8 @@ with sync_playwright() as p:
     page_line = re.search(r"^    \{id:'test-page'.*$", w.get('index.html', ''), re.M)
     ok(page_line and page_line.group(0) == "    {id:'test-page', group:'Places', name:'Test Page', info:'Somewhere · 01.01.2026', imgs:[\"test-page-8888\"]},", f'new page line: {page_line and page_line.group(0)}')
     lines = w.get('index.html', '').split('\n')
-    ok(page_line and lines[lines.index(page_line.group(0)) - 1].startswith(f"    {{id:'{ids_of['Places'][-2]}'"), 'new page sits after the last Places page')
+    prev = page_line and next((l for l in reversed(lines[:lines.index(page_line.group(0))]) if l.startswith('    {id:')), '')  # a page with tabs spans several lines
+    ok(prev and prev.startswith(f"    {{id:'{ids_of['Places'][-2]}'"), 'new page sits after the last Places page')
     ok(recs.get('test-page-8888', {}).get('alt') == 'Test Page, photo 1', 'new page photo in the archive')
     ok('assets/home/t/test-page-8888.jpg' in w and 'assets/home/test-page-8888.jpg' in w, 'new page photo and menu thumb written')
     saved_sec = re.search(r"^  \{id:'photography'.*?^  \]\},", w.get('index.html', ''), re.M | re.S)
@@ -136,19 +145,19 @@ with sync_playwright() as p:
 
     # a menu photo from a file: only its small menu copy is written; the page, its captions and the archive stay as they were
     pg3 = pg.context.browser.new_page(); pg3.add_init_script(FAKE_DIR); pg3.route('**/__can-save', lambda r: r.fulfill(status=404))
-    pg3.goto(B + 'tools/pages.html'); pg3.wait_for_selector('.tiles li'); pg3.select_option('#page', 'photography|jazz|'); pg3.wait_for_timeout(200)
-    jazz = json.loads('[' + re.search(r"\{id:'jazz'.*?imgs:\[(.*?)\]", html).group(1) + ']')
+    pg3.goto(B + 'tools/pages.html'); pg3.wait_for_selector('.tiles li'); pg3.select_option('#page', 'photography|foton-opening|'); pg3.wait_for_timeout(200)
+    page_imgs = json.loads('[' + re.search(r"\{id:'foton-opening'.*?imgs:\[(.*?)\]", html).group(1) + ']')
     pg3.set_input_files('#thfile', files=[{'name': 'IMG_5555.jpg', 'mimeType': 'image/jpeg',
                                            'buffer': open(os.path.join(ROOT, 'assets/home/soualem-9173.jpg'), 'rb').read()}])
-    pg3.wait_for_selector('#thnow:not([hidden])')
-    ok(pg3.locator('.tiles li').count() == len(jazz) and pg3.locator('.tiles [data-a=th][aria-pressed=true]').count() == 0, 'menu-only photo is not a tile')
+    pg3.wait_for_selector('#thnow:not([hidden])'); pg3.wait_for_selector('#cropdlg[open]'); pg3.click('#crop-x')
+    ok(pg3.locator('.tiles li').count() == len(page_imgs) and pg3.locator('.tiles [data-a=th][aria-pressed=true]').count() == 0, 'menu-only photo is not a tile')
     pg3.click('#save'); pg3.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
     ok(pg3.text_content('#errors') == '', 'menu-only save error: ' + pg3.text_content('#errors'))
     w3 = pg3.evaluate("Object.fromEntries(Object.entries(__fs.writes).map(([k, v]) => [k, typeof v === 'string' ? v : 'blob:' + v.size]))")
-    jl = re.search(r"^    \{id:'jazz'.*$", w3.get('index.html', ''), re.M)
-    ok(jl and "th:'jazz-5555'" in jl.group(0) and json.loads('[' + re.search(r'imgs:\[(.*?)\]', jl.group(0)).group(1) + ']') == jazz, f'menu-only th saved, photos unchanged: {jl and jl.group(0)[:90]}')
-    ok('assets/home/t/jazz-5555.jpg' in w3 and 'assets/home/jazz-5555.jpg' not in w3 and 'assets/archive/t/jazz-5555.jpg' not in w3, f'only the menu copy written: {sorted(w3)}')
-    ok('jazz-5555' not in w3.get('data/photos.json', '') and 'jazz-5555' not in w3.get('assets/home/labels.js', ''), 'no archive record or caption')
+    jl = re.search(r"^    \{id:'foton-opening'.*$", w3.get('index.html', ''), re.M)
+    ok(jl and "th:'foton-opening-5555'" in jl.group(0) and json.loads('[' + re.search(r'imgs:\[(.*?)\]', jl.group(0)).group(1) + ']') == page_imgs, f'menu-only th saved, photos unchanged: {jl and jl.group(0)[:90]}')
+    ok('assets/home/t/foton-opening-5555.jpg' in w3 and 'assets/home/foton-opening-5555.jpg' not in w3 and 'assets/archive/t/foton-opening-5555.jpg' not in w3, f'only the menu copy written: {sorted(w3)}')
+    ok('foton-opening-5555' not in w3.get('data/photos.json', '') and 'foton-opening-5555' not in w3.get('assets/home/labels.js', ''), 'no archive record or caption')
 
     # a caption typed with " and \ keeps labels.js valid; a starred photo taken off its page leaves Selected work, the archive and the disk;
     # the old menu photo's small copy goes; a deleted page comes back with undo
@@ -166,7 +175,7 @@ with sync_playwright() as p:
     th_i = next(n for n, i in enumerate(ids4) if i not in starred and i != old_th and n != cap_i)
     pg4.click(f'.tiles li[data-i="{cap_i}"] img'); pg4.wait_for_selector('#preview[open]')
     pg4.once('dialog', lambda d: d.accept('Live at "Casa" \\ night')); pg4.click('#pv-capbtn'); pg4.click('#pv-x')
-    pg4.click(f'.tiles li[data-i="{th_i}"] [data-a="th"]')
+    pg4.click(f'.tiles li[data-i="{th_i}"] [data-a="th"]'); pg4.wait_for_selector('#cropdlg[open]'); pg4.click('#crop-x')
     pg4.click(f'.tiles li[data-i="{ids4.index(star)}"] [data-a="x"]')
     pg4.select_option('#page', f'photography|{other}|'); pg4.wait_for_timeout(200)
     pg4.click('#editinfo'); pg4.once('dialog', lambda d: d.accept()); pg4.click('#delpage')
@@ -202,6 +211,104 @@ with sync_playwright() as p:
     ok(pg5.text_content('#errors') == '', 'save after delete + same name: ' + pg5.text_content('#errors'))
     h5 = pg5.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
     ok("{id:'zz-again-2'," in h5 and "{id:'zz-again'," not in h5, 'only the new page is saved')
+
+    # a new tab inside a page that has tabs: it saves as the page's last tab, the other tabs untouched
+    pg6 = pg.context.browser.new_page(); pg6.add_init_script(FAKE_DIR); pg6.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg6.goto(B + 'tools/pages.html'); pg6.wait_for_selector('.tiles li')
+    pg6.click('#new'); pg6.select_option('#nsec', 'photography')
+    host = pg6.eval_on_selector('#nin', 'el => el.options[1]?.value || ""')
+    ok(host, 'a photo page with tabs is offered under "inside page"')
+    if host:
+        pg6.select_option('#nin', host); ok(pg6.is_hidden('#ngrp'), 'a tab asks for no menu group')
+        pg6.fill('#nname', 'Zz Tab'); pg6.fill('#ninfo', 'Night'); pg6.click('#newdlg .go')
+        ok(pg6.input_value('#page') == f'photography|{host}|Zz Tab', f'the new tab opens: {pg6.input_value("#page")}')
+        pg6.set_input_files('#files', files=[{'name': 'IMG_9998.jpg', 'mimeType': 'image/jpeg', 'buffer': open(os.path.join(ROOT, 'assets/home/soualem-9173.jpg'), 'rb').read()}])
+        pg6.wait_for_selector('.tiles li.new')
+        pg6.click('#save'); pg6.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg6.text_content('#errors') == '', 'save a new tab: ' + pg6.text_content('#errors'))
+        h6 = pg6.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+        before = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        w6 = pg6.evaluate('h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }', h6) if h6 else []
+        w0 = pg6.evaluate('h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }', before)
+        cats = lambda w: next(p for s in w for p in s['projects'] if p['id'] == host)['cats'] if w else []
+        c6, c0 = cats(w6), cats(w0)
+        ok(len(c6) == len(c0) + 1 and c6[:-1] == c0, 'the other tabs are untouched')
+        ok(c6 and pg6.evaluate(f"!!__fs.writes['assets/home/t/{c6[-1]['imgs'][0]}.jpg']"), 'the new tab gets its small menu photo')
+        ok(c6 and c6[-1]['name'] == 'Zz Tab' and c6[-1]['info'] == 'Night' and len(c6[-1]['imgs']) == 1 and c6[-1]['imgs'][0].startswith(host + '-'), f'the new tab is saved with its photo: {c6[-1] if c6 else None}')
+
+    # hide: a photo leaves the page (and the archive) but stays in the editor and on disk; show brings it back at the end
+    pg8 = pg.context.browser.new_page(); pg8.add_init_script(FAKE_DIR); pg8.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg8.goto(B + 'tools/pages.html'); pg8.wait_for_selector('.tiles li'); pg8.select_option('#page', 'photography|soualem|'); pg8.wait_for_timeout(200)
+    pg8.click('.tiles li[data-i="0"] [data-a="hide"]'); pg8.click('.tiles li[data-i="0"] [data-a="hide"]')  # orig[0], then orig[1]
+    ok(pg8.locator('.tiles li.hid').count() == 2 and 'hidden' in pg8.text_content('#counts'), 'hidden photos stay in the editor, dimmed')
+    pg8.click('.tiles li.hid[data-h="1"] [data-a="show"]')  # orig[1] back, at the end
+    pg8.click('#editinfo'); pg8.fill('#ibio', "Green house.\n\n  It's night.  "); pg8.click('#infodlg .go')
+    pg8.click('#save'); pg8.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+    ok(pg8.text_content('#errors') == '', 'hide save error: ' + pg8.text_content('#errors'))
+    h8, ph8, rm8 = pg8.evaluate("[__fs.writes['index.html'], __fs.writes['data/photos.json'], __fs.removed]")
+    l8 = re.search(r"^    \{id:'soualem'.*$", h8 or '', re.M).group(0)
+    ok(f'hid:["{orig[0]}"], imgs:' in l8 and json.loads('[' + re.search(r'imgs:\[(.*?)\]', l8).group(1) + ']') == orig[2:] + [orig[1]], f'hid saved before imgs, shown one last: {l8[:200]}')
+    ok(", bio:'Green house.\\nIt\\'s night.', " in l8, f'bio saved after info, one paragraph per line: {l8[:240]}')
+    r8 = {r['id']: r for r in json.loads(ph8)}
+    ok(r8[orig[0]].get('hidden') is True and 'hidden' not in r8[orig[1]], 'the archive record is flagged hidden, the shown one is not')
+    ok(not {f'assets/home/{orig[0]}.jpg', f'assets/archive/t/{orig[0]}.jpg'} & set(rm8), f'a hidden photo keeps its files: {rm8}')  # its small menu copy may go: the menu shows another
+
+    # a page with tabs, opened as itself: → moves a tab, undo puts it back; a tab's menu photo is its own; Save writes both, nothing else
+    pg7 = pg.context.browser.new_page(); pg7.add_init_script(FAKE_DIR); pg7.route('**/__can-save', lambda r: r.fulfill(status=404))
+    pg7.goto(B + 'tools/pages.html'); pg7.wait_for_selector('.tiles li')
+    main = pg7.eval_on_selector('#page', 'el => [...el.options].find((o, i, a) => o.value.startsWith("photography|") && a[i + 1]?.textContent.includes("↳"))?.value || ""')
+    ok(main and '·' not in pg7.eval_on_selector('#page', f'el => el.querySelector(\'option[value="{main}"]\').textContent'), 'a page with tabs is listed by its name, its tabs under it (no "all tabs")')
+    if main:
+        sid, host, _ = main.split('|')
+        before = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        rd = 'h => { const s = h.indexOf("const WORK = ") + 13; return new Function("return " + h.slice(s, h.indexOf("];\\n", s) + 1))(); }'
+        w0 = pg7.evaluate(rd, before); p0 = next(p for s in w0 for p in s['projects'] if p['id'] == host); names0 = [c['name'] for c in p0['cats']]
+        # Layout: the tabs sit under their page; → moves one, undo puts it back
+        pg7.click('#laybtn'); tabs = lambda: [n for n in (t.split(' · ')[0].replace('↳ ', '') for t in pg7.locator('.tiles li.tab .meta span').all_text_contents()) if n in names0]  # this page's series only
+        ok(tabs() == names0, f'Layout shows the tabs under their page: {tabs()}')
+        pg7.click(f'.tiles li.tab:has-text("{names0[0]}") [data-a="right"]'); ok(tabs()[:2] == [names0[1], names0[0]], f'Layout → moves a tab: {tabs()}')
+        pg7.keyboard.press('Control+z'); ok(tabs() == names0, f'undo puts the tab back: {tabs()}')
+        rooms = lambda: [t.replace('↳ ', '') for t in pg7.locator('.tiles li.tab .meta span').all_text_contents() if '·' not in t]
+        r0 = rooms(); ok(r0 == [d[0] for s in w0 for p in s['projects'] if p.get('doors') for d in p['doors']], f"Layout shows L'Boulevard's rooms: {r0}")
+        if r0:
+            pg7.click(f'.tiles li.tab:has-text("{r0[0]}") [data-a="right"]'); ok(rooms()[:2] == [r0[1], r0[0]], f'→ moves a room: {rooms()}')
+            pg7.keyboard.press('Control+z'); ok(rooms() == r0, f'undo puts the room back: {rooms()}')
+        pg7.select_option('#page', main); pg7.wait_for_timeout(200)
+        ok(pg7.locator('.tiles li').count() == len(names0) and pg7.is_hidden('label.add:not(#thadd)'), 'one tile per tab, no "add photos"')
+        pg7.click('.tiles li[data-i="0"] [data-a="right"]')
+        tiles = lambda: [t.split(' · ')[0].replace('↳ ', '') for t in pg7.locator('.tiles li .meta span').all_text_contents()]
+        ok(tiles()[:2] == [names0[1], names0[0]], f'→ moves the first tab: {tiles()}')
+        pg7.keyboard.press('Control+z'); ok(tiles() == names0, f'undo puts it back: {tiles()}')
+        pg7.click('.tiles li[data-i="0"] [data-a="right"]')
+        pg7.select_option('#page', f'{sid}|{host}|{names0[0]}'); pg7.wait_for_timeout(200)
+        third = p0['cats'][0]['imgs'][2] if len(p0['cats'][0]['imgs']) > 2 else p0['cats'][0]['imgs'][-1]
+        pg7.click(f'.tiles li[data-id="{third}"] [data-a="th"]'); pg7.wait_for_selector('#cropdlg[open]'); pg7.click('#crop-x')
+        first = p0['cats'][0]['imgs'][0]
+        pg7.click(f'.tiles li[data-id="{first}"] [data-a="pth"]'); pg7.wait_for_selector('#cropdlg[open]'); pg7.click('#crop-x')  # the page's menu photo, picked inside a series
+        pg7.click('#save'); pg7.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg7.text_content('#errors') == '', 'save tab order + tab menu photo: ' + pg7.text_content('#errors'))
+        h7 = pg7.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+        w7 = pg7.evaluate(rd, h7) if h7 else w0; p7 = next(p for s in w7 for p in s['projects'] if p['id'] == host)
+        ok([c['name'] for c in p7['cats']] == [names0[1], names0[0], *names0[2:]], f'saved in the new order: {[c["name"] for c in p7["cats"]]}')
+        t7 = next(c for c in p7['cats'] if c['name'] == names0[0])
+        ok(t7.get('th') == third and p7.get('th') == first, f"the tab's menu photo is its own, the page's comes from its page button: {t7.get('th')} / {p7.get('th')}")
+        ok([s for s in w7 if s['id'] != sid] == [s for s in w0 if s['id'] != sid], 'other sections untouched')
+        ph7 = json.loads(pg7.evaluate("typeof __fs.writes['data/photos.json'] === 'string' ? __fs.writes['data/photos.json'] : '[]'"))
+        alts = [r['alt'] for r in ph7 if r['id'] in {i for c in p7['cats'] for i in c['imgs']}]
+        ok(alts and len(alts) == len(set(alts)), f'saving a tab numbers the photos across the whole page: {sorted(alts)}')
+
+        # delete the whole page from "all tabs": its lines and its photos go, nothing else
+        pg8 = pg.context.browser.new_page(); pg8.add_init_script(FAKE_DIR); pg8.route('**/__can-save', lambda r: r.fulfill(status=404))
+        pg8.goto(B + 'tools/pages.html'); pg8.wait_for_selector('.tiles li'); pg8.select_option('#page', main); pg8.wait_for_timeout(200)
+        pg8.click('#editinfo'); pg8.once('dialog', lambda d: d.accept()); pg8.click('#delpage')
+        pg8.click('#save'); pg8.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg8.text_content('#errors') == '', 'delete a page with tabs: ' + pg8.text_content('#errors'))
+        h8 = pg8.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
+        w8 = pg8.evaluate(rd, h8) if h8 else w0
+        ok(not any(p['id'] == host for s in w8 for p in s['projects']) and "{name:" + repr(names0[0]).replace('"', "'") not in h8, 'the page and all its tab lines are gone')
+        ok([p for s in w8 for p in s['projects']] == [p for s in w0 for p in s['projects'] if p['id'] != host], 'every other page unchanged')
+        removed8 = pg8.evaluate('__fs.removed || []')
+        ok(all(f'assets/home/{i}.jpg' in removed8 for c in p0['cats'] for i in c['imgs'] if f'"{i}"' not in h8 and f"'{i}'" not in h8), "the tabs' photos are removed")
 
 print('FAILS:', FAILS or 'none')
 sys.exit(1 if FAILS else 0)

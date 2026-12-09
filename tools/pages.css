@@ -1,7 +1,13 @@
 /* Page editor: on top of tag.css (same plain tool look) */
 header{flex-wrap:wrap;gap:8px}
 header :is(h1,button,a,.add,#status){white-space:nowrap}
-#page{padding:5px 8px;border:1px solid var(--line);background:none;max-width:240px}
+#page{padding:5px 8px;border:1px solid var(--line);background:none;max-width:300px}
+/* what to edit: a section, then its Selected work, its Layout or one of its pages */
+.secbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 20px 0}
+.secbar [role=group]{display:inline-flex}
+.secbar [role=group] button{padding:5px 12px;border:1px solid var(--line);margin-left:-1px;background:none;color:var(--ink);cursor:pointer;font:inherit}
+.secbar [role=group] button:first-child{margin-left:0}
+.secbar [role=group] button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);position:relative}
 .add{padding:5px 10px;border:1px solid var(--ink);cursor:pointer}
 .add input{position:absolute;width:1px;height:1px;opacity:0}
 .add:focus-within{outline:2px solid var(--sel);outline-offset:2px}
@@ -31,7 +37,7 @@ header :is(h1,button,a,.add,#status){white-space:nowrap}
 .tiles .tools{display:flex;gap:3px;flex-wrap:wrap}
 .tiles button{padding:3px 6px;border:1px solid var(--line);background:none;cursor:pointer}
 .tiles button:disabled{opacity:.3;cursor:default}
-.tiles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#thnone[aria-pressed="true"],.tiles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tiles button:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
 .tiles .x{margin-left:auto}
 /* the star: empty until the photo is in Selected work, then a filled gold one (gold #8a6400 is 4.7:1 on the page) */
@@ -44,14 +50,16 @@ header :is(h1,button,a,.add,#status){white-space:nowrap}
 #discard{border-color:#b3261e;color:#b3261e}
 #newdlg,#infodlg{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:20px 22px;width:min(420px,92vw)}
 #newdlg::backdrop,#infodlg::backdrop{background:#0006}
-#newdlg h2,#infodlg h2{margin:0 0 14px;font-size:14px;letter-spacing:.2em;text-transform:uppercase}
-#newdlg label,#infodlg label{display:grid;gap:4px;margin-bottom:12px;color:var(--mute)}
-#newdlg :is(input,select),#infodlg input{padding:6px 8px;border:1px solid var(--line);background:none;color:var(--ink)}
-#newdlg .row,#infodlg .row{display:flex;justify-content:flex-end;gap:8px;align-items:center}
+#newdlg h2,#infodlg h2,#cropdlg h2{margin:0 0 14px;font-size:14px;letter-spacing:.2em;text-transform:uppercase}
+#newdlg label:not([hidden]),#infodlg label:not([hidden]){display:grid;gap:4px;margin-bottom:12px;color:var(--mute)}
+#newdlg :is(input,select),#infodlg :is(input,textarea){padding:6px 8px;border:1px solid var(--line);background:none;color:var(--ink)}
+#newdlg .row,#infodlg .row,#cropdlg .row{display:flex;justify-content:flex-end;gap:8px;align-items:center}
 #infodlg .spacer{flex:1}
+#infodlg textarea{font:inherit;resize:vertical}
+#infodlg{width:min(560px,92vw)}
 #infodlg .danger{border-color:#b3261e;color:#b3261e}
-#newdlg .row button,#infodlg .row button{padding:6px 14px;border:1px solid var(--ink);background:none;cursor:pointer}
-#newdlg .row .go,#infodlg .row .go{background:var(--ink);color:var(--bg)}
+#newdlg .row button,#infodlg .row button,#cropdlg .row button{padding:6px 14px;border:1px solid var(--ink);background:none;cursor:pointer}
+#newdlg .row .go,#infodlg .row .go,#cropdlg .row .go{background:var(--ink);color:var(--bg)}
 #preview{border:0;padding:0;width:min(94vw,1200px);max-width:none;max-height:92vh;background:#0a0a0a;color:#efece6;overflow:hidden}
 #preview[open]{display:grid;grid-template-rows:auto 1fr}
 #preview::backdrop{background:rgba(0,0,0,.85)}
@@ -71,5 +79,32 @@ header :is(h1,button,a,.add,#status){white-space:nowrap}
 /* page order: a group heading across the whole row */
 .tiles li.ghead{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:12px 0 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:default}
 .tiles li.ghead b{margin-right:6px;letter-spacing:.15em;text-transform:uppercase}
-#thnow:not([hidden]){display:flex;gap:6px;align-items:center;color:var(--mute)}
+#thnow:not([hidden]){display:flex;gap:6px;align-items:center;color:var(--mute);background:none;border:0;padding:0;font:inherit;cursor:pointer}
 #thnow img{height:30px;border:1px solid var(--line)}
+#thnow:disabled{cursor:default}
+.tiles li.hid{border-style:dashed;cursor:default}
+.tiles li.hid :is(img,.meta){opacity:.45}
+.tiles li.hid img{cursor:default}
+/* menu photo crop: a 16:10 frame dragged over the photo, the rest dimmed */
+#cropdlg{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:20px 22px;max-width:94vw}
+#cropdlg::backdrop{background:#0009}
+#cropdlg .how{margin:0 0 12px;color:var(--mute)}
+.cropstage{position:relative;width:max-content;margin:0 auto 14px;overflow:hidden}
+#crop-img{display:block;max-width:min(86vw,900px);max-height:68vh}
+#crop-frame{position:absolute;box-sizing:border-box;border:1px solid #fff;box-shadow:0 0 0 9999px #000c;cursor:move;touch-action:none;outline:0
+  /* rule of thirds, as Lightroom draws it */
+  ;background:linear-gradient(90deg,#0000 calc(100%/3 - .5px),#fff8 0 calc(100%/3 + .5px),#0000 0 calc(200%/3 - .5px),#fff8 0 calc(200%/3 + .5px),#0000 0),
+  linear-gradient(#0000 calc(100%/3 - .5px),#fff8 0 calc(100%/3 + .5px),#0000 0 calc(200%/3 - .5px),#fff8 0 calc(200%/3 + .5px),#0000 0)}
+#crop-frame:focus-visible{border-color:var(--sel)}
+#crop-frame i{position:absolute;width:16px;height:16px;border:3px solid #fff}  /* corner handles, inside the frame so a full-width frame keeps them */
+#crop-frame [data-h=nw]{left:-1px;top:-1px;border-width:3px 0 0 3px;cursor:nwse-resize}
+#crop-frame [data-h=ne]{right:-1px;top:-1px;border-width:3px 3px 0 0;cursor:nesw-resize}
+#crop-frame [data-h=sw]{left:-1px;bottom:-1px;border-width:0 0 3px 3px;cursor:nesw-resize}
+#crop-frame [data-h=se]{right:-1px;bottom:-1px;border-width:0 3px 3px 0;cursor:nwse-resize}
+/* a page's series in Layout: small cards right of the page, on its bottom line, three to two columns */
+.tiles li.series{grid-column:span 2;align-self:end;border:0;padding:0;background:none;cursor:default}
+.tiles li.series ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+.tiles li.tab{border-style:dashed;cursor:default;background:none}
+.tiles li.tab img,.tiles li.ghead~li li.tab img{height:auto;aspect-ratio:16/10;object-fit:cover;cursor:pointer;opacity:.85}
+.tiles li.tab .meta{min-height:0;white-space:nowrap;overflow:hidden}
+.tiles li.tab .meta span{overflow:hidden;text-overflow:ellipsis}

@@ -9,6 +9,7 @@ let data = null, from = null, state = emptyState(), view = null, settle = () => 
 export const load = () => data ||= Promise.all(['taxonomy', 'refs', 'photos', 'series'].map(f => fetch(`data/${f}.json`).then(r => r.json())))
   .then(([taxonomy, refs, photos, series]) => {
     const d = {taxonomy, refs, photos, series}, errors = validate(d);
+    d.photos = photos.filter(p => !p.hidden);  // hidden in the page editor: off the site
     if (errors.length) console.warn('archive data:\n' + errors.join('\n'));
     return d;
   }).catch(e => { data = null; throw e; });  // a failed load (a phone losing signal) is tried again next time, not kept

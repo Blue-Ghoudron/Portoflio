@@ -18,18 +18,26 @@ export const version = text => { let h = 0x811c9dc5; for (const c of text) h = M
 const list = ids => '[' + ids.map(i => JSON.stringify(i)).join(', ') + ']';
 const q = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 
-/** One page's photos (or one category's), its menu photo, name, subtitle and group, written back into index.html. th: an id sets it, null drops it (the menu then shows the first photo). */
-export function editIndex(html, {proj, cat, imgs, th, name, info, group}){
+/** One page's photos (or one category's), its menu photo, name, subtitle and group, written back into index.html. th: an id sets it, null drops it (the menu then shows the first photo);
+    with cat it is that tab's own menu photo. No imgs: the photos stay (a page with tabs keeps them in its tabs).
+    hid: the hidden photos, kept in hid:[…] just before imgs, where the site never looks; [] drops the list.
+    bio: a few lines shown under the heading, right after info (a line break is a new paragraph); '' drops it. */
+export function editIndex(html, {proj, cat, imgs, hid, th, name, info, bio, group}){
   const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
   if (at < 0) throw new Error(`no WORK line for ${proj}`);
   const target = cat ? lines.findIndex((l, i) => i > at && l.includes(`{name:${q(cat)},`)) : at;
   if (target < 0) throw new Error(`no category ${cat} in ${proj}`);
-  lines[target] = lines[target].replace(/imgs:\[[^\]]*\]/, 'imgs:' + list(imgs));
+  if (imgs) lines[target] = lines[target].replace(/imgs:\[[^\]]*\]/, 'imgs:' + list(imgs));
+  if (hid) lines[target] = lines[target].replace(/\bhid:\[[^\]]*\], /, '').replace('imgs:[', (hid.length ? `hid:${list(hid)}, ` : '') + 'imgs:[');
   if (name) lines[at] = lines[at].replace(/\bname:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `name:${q(name)}`);  // the page's, not a category's (those come later)
   if (info !== undefined) lines[target] = lines[target].replace(/\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `info:${q(info)}`);
   if (group) lines[at] = lines[at].replace(/\bgroup:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `group:${q(group)}`);
-  if (th === null) lines[at] = lines[at].replace(/\bth:'[^']*', /, '');
-  else if (th) lines[at] = /\bth:'[^']*'/.test(lines[at]) ? lines[at].replace(/\bth:'[^']*'/, `th:${q(th)}`) : lines[at].replace(', info:', `, th:${q(th)}, info:`);
+  const t = cat ? target : at;
+  if (bio !== undefined) { lines[t] = lines[t].replace(/, bio:'(?:[^'\\]|\\.)*'/, '');
+    if (bio) lines[t] = lines[t].replace(/\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, m => `${m}, bio:${q(bio).replace(/\n/g, '\\n')}`); }
+  if (th === null) lines[t] = lines[t].replace(/\bth:'[^']*', /, '');
+  else if (th) lines[t] = /\bth:'[^']*'/.test(lines[t]) ? lines[t].replace(/\bth:'[^']*'/, `th:${q(th)}`)
+    : cat ? lines[t].replace(' imgs:[', ` th:${q(th)}, imgs:[`) : lines[t].replace(', info:', `, th:${q(th)}, info:`);
   return lines.join('\n');
 }
 
@@ -125,6 +133,33 @@ export function insertProject(html, sid, {id, group, name, info = '', poster}){
   const at = last === undefined ? end : starts.find(i => i > last) ?? end;  // past a page that spans several lines
   lines.splice(at, 0, `    {id:${q(id)}${group ? `, group:${q(group)}` : ''}, name:${q(name)}, info:${q(info)}${poster ? ', poster:true' : ''}, imgs:[]},`);
   return lines.join('\n');
+}
+
+/** A new category (tab) at the end of a page that already has some, as Personal project's C-01 … C-04. */
+export function insertCat(html, proj, {name, info = ''}){
+  const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
+  if (at < 0 || !lines[at].includes('cats:[')) throw new Error(`no tabs in ${proj}`);
+  const end = lines.findIndex((l, i) => i > at && l.endsWith(']}]},'));  // the page's last tab closes the page too
+  lines[end] = lines[end].slice(0, -3) + ',';
+  lines.splice(end + 1, 0, `      {name:${q(name)}, info:${q(info)}, imgs:[]}]},`);
+  return lines.join('\n');
+}
+
+/** A page's tabs in the order asked for (one line each, the last one closes the page); names it leaves out keep their place after them. */
+export function orderCats(html, proj, names){
+  const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
+  if (at < 0 || !lines[at].includes('cats:[')) return html;
+  const end = lines.findIndex((l, i) => i > at && l.endsWith(']}]},'));
+  const rank = l => { const r = names.findIndex(n => l.includes(`{name:${q(n)},`)); return r < 0 ? names.length : r; };
+  const tabs = lines.slice(at + 1, end + 1).map(l => l.replace(/\]\}\]\},$/, ']},')).sort((a, b) => rank(a) - rank(b));
+  tabs[tabs.length - 1] = tabs.at(-1).replace(/\]\},$/, ']}]},');
+  lines.splice(at + 1, tabs.length, ...tabs);
+  return lines.join('\n');
+}
+
+/** L'Boulevard's rooms in a new order: the doors list of that page (it may sit on the page's next line); same order, same text. */
+export function orderDoors(html, proj, doors){
+  return html.replace(new RegExp(`(\\{id:'${proj}',(?:(?!\\{id:)[\\s\\S])*?)doors:\\[\\[.*?\\]\\]`), (_, head) => head + 'doors:[' + doors.map(([n, d]) => `[${q(n)},${q(d)}]`).join(',') + ']');
 }
 
 /** A section's pages in the menu order asked for: the given ids first, any it leaves out after them as they were.

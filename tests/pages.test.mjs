@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, orderProjects, deleteProject } from '../tools/pages-core.js';
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderDoors, orderProjects, deleteProject } from '../tools/pages-core.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8'), labelsJs = readFileSync(join(ROOT, 'assets/home/labels.js'), 'utf8');
@@ -14,7 +14,25 @@ test('reorder and menu photo round-trip through index.html', () => {
   const s = proj(readWork(html), 'soualem'), imgs = [...s.imgs].reverse();
   const w = readWork(editIndex(html, {proj: 'soualem', imgs, th: imgs[0]}));
   assert.deepEqual(proj(w, 'soualem').imgs, imgs); assert.equal(proj(w, 'soualem').th, imgs[0]);
-  assert.deepEqual(proj(w, 'jazz').imgs, proj(readWork(html), 'jazz').imgs);  // other pages untouched
+  assert.deepEqual(proj(w, 'foton-opening').imgs, proj(readWork(html), 'foton-opening').imgs);  // other pages untouched
+});
+
+test('hidden photos: hid:[…] before imgs, the site still reads imgs; [] drops the list', () => {
+  const s = proj(readWork(html), 'soualem'), [h, ...rest] = s.imgs;
+  const once = editIndex(html, {proj: 'soualem', imgs: rest, hid: [h]}), w = proj(readWork(once), 'soualem');
+  assert.deepEqual(w.imgs, rest); assert.deepEqual(w.hid, [h]);
+  assert.equal(editIndex(once, {proj: 'soualem', imgs: rest, hid: [h]}), once);  // saved again: same text
+  const back = proj(readWork(editIndex(once, {proj: 'soualem', imgs: s.imgs, hid: []})), 'soualem');
+  assert.deepEqual(back.imgs, s.imgs); assert.equal(back.hid, undefined);
+});
+
+test("bio: set after info (quotes, line breaks), changed, dropped; a tab's own", () => {
+  const b = "It's green.\nSecond \\ paragraph", once = editIndex(html, {proj: 'soualem', bio: b});
+  assert.equal(proj(readWork(once), 'soualem').bio, b); assert.deepEqual(proj(readWork(once), 'soualem').imgs, proj(readWork(html), 'soualem').imgs);
+  assert.equal(proj(readWork(editIndex(once, {proj: 'soualem', bio: 'new'})), 'soualem').bio, 'new');
+  assert.equal(editIndex(once, {proj: 'soualem', bio: ''}), html);
+  const c = proj(readWork(html), 'casablanca').cats[0].name, w = proj(readWork(editIndex(html, {proj: 'casablanca', cat: c, bio: 'tab'})), 'casablanca');
+  assert.equal(w.cats[0].bio, 'tab'); assert.equal(w.bio, undefined);
 });
 
 test('menu photo added to a page that had none', () => {
@@ -122,7 +140,7 @@ test('page order: whole pages move, groups follow their first page, other sectio
 
 test('rename: the page line only, quotes survive, categories keep theirs', () => {
   const w = readWork(editIndex(html, {proj: 'soualem', imgs: proj(readWork(html), 'soualem').imgs, name: "Soualem's Fields"}));
-  assert.equal(proj(w, 'soualem').name, "Soualem's Fields"); assert.equal(proj(w, 'jazz').name, proj(readWork(html), 'jazz').name);
+  assert.equal(proj(w, 'soualem').name, "Soualem's Fields"); assert.equal(proj(w, 'foton-opening').name, proj(readWork(html), 'foton-opening').name);
   const p = proj(readWork(html), 'personal'), c = readWork(editIndex(html, {proj: 'personal', cat: 'C-02', imgs: p.cats[1].imgs, name: 'Personal'}));
   assert.equal(proj(c, 'personal').name, 'Personal'); assert.deepEqual(proj(c, 'personal').cats.map(x => x.name), p.cats.map(x => x.name));
 });
@@ -138,8 +156,51 @@ test('edit info, move group, and delete project safely', () => {
   assert.equal(proj(c, 'personal').info, p.info);
   const del = readWork(deleteProject(html, 'photography', 'soualem'));
   assert.equal(proj(del, 'soualem'), undefined);
-  assert.ok(proj(del, 'jazz'));
+  assert.ok(proj(del, 'foton-opening'));
   const delMulti = readWork(deleteProject(html, 'design', 'personal'));
   assert.equal(proj(delMulti, 'personal'), undefined);
   assert.ok(proj(delMulti, 'aac'));
+});
+
+test('new tab: added last in its page, then editable like any tab; a page without tabs refuses', () => {
+  const out = insertCat(html, 'personal', {name: "Zz 'Tab'", info: 'Night'}), p = proj(readWork(out), 'personal'), was = proj(readWork(html), 'personal');
+  assert.deepEqual(p.cats.slice(0, -1), was.cats);
+  assert.deepEqual(p.cats.at(-1), {name: "Zz 'Tab'", info: 'Night', imgs: []});
+  assert.deepEqual(readWork(out).filter(s => s.id !== 'design'), readWork(html).filter(s => s.id !== 'design'));
+  assert.deepEqual(proj(readWork(editIndex(out, {proj: 'personal', cat: "Zz 'Tab'", imgs: ['a', 'b']})), 'personal').cats.at(-1).imgs, ['a', 'b']);
+  assert.throws(() => insertCat(html, 'soualem', {name: 'X'}), /no tabs/);
+});
+
+test('tab order: tabs move, the page still parses and closes on its last tab; same order, same text', () => {
+  const was = proj(readWork(html), 'personal').cats, names = was.map(c => c.name), want = [names[2], names[0], ...names.filter((_, i) => i !== 0 && i !== 2)];
+  const out = orderCats(html, 'personal', want);
+  assert.deepEqual(proj(readWork(out), 'personal').cats.map(c => c.name), want);
+  assert.deepEqual(proj(readWork(out), 'personal').cats.find(c => c.name === names[0]), was[0]);
+  assert.equal(orderCats(html, 'personal', names), html);
+  assert.equal(orderCats(html, 'soualem', ['x']), html);
+});
+
+test('menu thumbnails: every page row and every tab row has its small copy', async () => {
+  const { existsSync } = await import('node:fs');
+  const want = readWork(html).flatMap(s => s.projects.filter(p => !p.boulevard).flatMap(p => [p.th || (p.imgs || p.cats[0].imgs)[0], ...(p.cats || []).map(c => c.th || c.imgs[0])]));
+  assert.deepEqual(want.filter(id => id !== 'none' && !existsSync(join(ROOT, 'assets/home/t', id + '.jpg'))), []);  // th 'none': a row with no photo
+});
+
+test("a tab's own menu photo: set, replaced and dropped on the tab's line only; no imgs keeps the photos", () => {
+  const was = proj(readWork(html), 'personal');
+  const set = editIndex(html, {proj: 'personal', cat: was.cats[1].name, th: 'zz-th'});
+  assert.equal(proj(readWork(set), 'personal').cats[1].th, 'zz-th');
+  assert.equal(proj(readWork(set), 'personal').th, was.th);
+  assert.deepEqual(proj(readWork(set), 'personal').cats[1].imgs, was.cats[1].imgs);
+  const again = editIndex(set, {proj: 'personal', cat: was.cats[1].name, th: 'zz-2'});
+  assert.equal(proj(readWork(again), 'personal').cats[1].th, 'zz-2');
+  assert.equal(editIndex(again, {proj: 'personal', cat: was.cats[1].name, th: null}), html);
+  assert.equal(proj(readWork(editIndex(html, {proj: 'personal', th: 'zz-page'})), 'personal').th, 'zz-page');
+});
+
+test("room order: L'Boulevard's doors move, the page still parses; same order, same text", () => {
+  const was = proj(readWork(html), 'boulevard').doors, want = [was[1], was[0], ...was.slice(2)];
+  assert.deepEqual(proj(readWork(orderDoors(html, 'boulevard', want)), 'boulevard').doors, want);
+  assert.equal(orderDoors(html, 'boulevard', was), html);
+  assert.equal(orderDoors(html, 'soualem', want), html);
 });

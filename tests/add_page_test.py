@@ -27,6 +27,7 @@ pid, ids, line = next((m.group(1), ids, m.group(0)) for m in re.finditer(r"^    
                       and len([i for i in ids if i not in starred and i != menu(m.group(0), ids)]) >= 2)
 star, only = next(i for i in ids if i in starred), f'{pid}-menuonly'  # a menu photo from a file: a small copy, no full one
 new_th = next(i for i in ids if i not in starred and i != menu(line, ids))
+hide = next(i for i in ids if i not in starred and i not in (menu(line, ids), new_th))  # hidden in the editor, still in the export
 
 tmp = tempfile.mkdtemp()
 try:
@@ -36,6 +37,8 @@ try:
     p = os.path.join(site, 'index.html'); h = open(p, encoding='utf-8').read()
     l2 = re.sub(r"""\binfo:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""", '''info:"Seamen's Test · 01.01.2026"''', line)
     l2 = re.sub(r"th:'[^']*'", f"th:'{only}'", l2) if "th:'" in l2 else l2.replace(', info:', f", th:'{only}', info:", 1)
+    l2 = re.sub(r'imgs:\[.*?\]', lambda m: f'hid:["{hide}"], imgs:' + json.dumps([i for i in ids if i != hide]).replace('","', '", "'), l2)
+    l2 = re.sub(r"(\binfo:\"[^\"]*\")", lambda m: m.group(1) + ", bio:'Line one.\\nIt\\'s line two.'", l2)
     open(p, 'w', encoding='utf-8').write(h.replace(line, l2))
     shutil.copy(os.path.join(site, 'assets/home/t', new_th + '.jpg') if os.path.exists(os.path.join(site, 'assets/home/t', new_th + '.jpg'))
                 else os.path.join(site, 'assets/archive/t', new_th + '.jpg'), os.path.join(site, 'assets/home/t', only + '.jpg'))
@@ -53,7 +56,9 @@ try:
     out = re.search(rf"^    \{{id:'{pid}'.*$", h, re.M).group(0)
     ok("info:'Seamen\\'s Test · 01.01.2026'" in out, f'"…" subtitle kept: {out[:160]}')
     saved = json.loads('[' + re.search(r'imgs:\[(.*?)\]', out).group(1) + ']')
-    ok(sorted(saved) == sorted(i for i in ids if i != star), f'same ids, starred one out: {saved}')
+    ok(sorted(saved) == sorted(i for i in ids if i not in (star, hide)), f'same ids, starred and hidden ones out: {saved}')
+    ok(", bio:'Line one.\\nIt\\'s line two.', " in out, f'bio kept as written: {out[:260]}')
+    ok(f'hid:["{hide}"], imgs:' in out and os.path.exists(os.path.join(site, f'assets/home/{hide}.jpg')), f'a hidden photo stays hidden, its file kept: {out[:200]}')
     sel = json.loads(re.search(r'^const SELECTED = (\{.*\});$', h, re.M).group(1))
     ok(star not in sel['photography'] and len(sel['photography']) == len(starred) - 1, f'starred photo leaves Selected work: {star}')
     ok(not [f for f in (f'assets/home/{star}.jpg', f'assets/home/t/{star}.jpg', f'assets/archive/t/{star}.jpg') if os.path.exists(os.path.join(site, f))], 'starred photo files deleted')
