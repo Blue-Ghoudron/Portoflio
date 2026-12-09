@@ -183,7 +183,7 @@ test('tab order: tabs move, the page still parses and closes on its last tab; sa
 test('menu thumbnails: every page row and every tab row has its small copy', async () => {
   const { existsSync } = await import('node:fs');
   const want = readWork(html).flatMap(s => s.projects.filter(p => !p.boulevard).flatMap(p => [p.th || (p.imgs || p.cats[0].imgs)[0], ...(p.cats || []).map(c => c.th || c.imgs[0])]));
-  assert.deepEqual(want.filter(id => !existsSync(join(ROOT, 'assets/home/t', id + '.jpg'))), []);
+  assert.deepEqual(want.filter(id => id !== 'none' && !existsSync(join(ROOT, 'assets/home/t', id + '.jpg'))), []);  // th 'none': a row with no photo
 });
 
 test("a tab's own menu photo: set, replaced and dropped on the tab's line only; no imgs keeps the photos", () => {

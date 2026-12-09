@@ -283,13 +283,15 @@ with sync_playwright() as p:
         pg7.select_option('#page', f'{sid}|{host}|{names0[0]}'); pg7.wait_for_timeout(200)
         third = p0['cats'][0]['imgs'][2] if len(p0['cats'][0]['imgs']) > 2 else p0['cats'][0]['imgs'][-1]
         pg7.click(f'.tiles li[data-id="{third}"] [data-a="th"]'); pg7.wait_for_selector('#cropdlg[open]'); pg7.click('#crop-x')
+        first = p0['cats'][0]['imgs'][0]
+        pg7.click(f'.tiles li[data-id="{first}"] [data-a="pth"]'); pg7.wait_for_selector('#cropdlg[open]'); pg7.click('#crop-x')  # the page's menu photo, picked inside a series
         pg7.click('#save'); pg7.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
         ok(pg7.text_content('#errors') == '', 'save tab order + tab menu photo: ' + pg7.text_content('#errors'))
         h7 = pg7.evaluate("typeof __fs.writes['index.html'] === 'string' ? __fs.writes['index.html'] : ''")
         w7 = pg7.evaluate(rd, h7) if h7 else w0; p7 = next(p for s in w7 for p in s['projects'] if p['id'] == host)
         ok([c['name'] for c in p7['cats']] == [names0[1], names0[0], *names0[2:]], f'saved in the new order: {[c["name"] for c in p7["cats"]]}')
         t7 = next(c for c in p7['cats'] if c['name'] == names0[0])
-        ok(t7.get('th') == third and p7.get('th') == p0.get('th'), f"the tab's menu photo is its own, the page's stays: {t7.get('th')} / {p7.get('th')}")
+        ok(t7.get('th') == third and p7.get('th') == first, f"the tab's menu photo is its own, the page's comes from its page button: {t7.get('th')} / {p7.get('th')}")
         ok([s for s in w7 if s['id'] != sid] == [s for s in w0 if s['id'] != sid], 'other sections untouched')
         ph7 = json.loads(pg7.evaluate("typeof __fs.writes['data/photos.json'] === 'string' ? __fs.writes['data/photos.json'] : '[]'"))
         alts = [r['alt'] for r in ph7 if r['id'] in {i for c in p7['cats'] for i in c['imgs']}]

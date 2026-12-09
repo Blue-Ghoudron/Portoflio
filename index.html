@@ -197,7 +197,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     :root[data-nav="fold"] aside{width:144px;padding:28px 14px 32px}
     :root[data-nav="fold"] .top{flex-direction:column;align-items:center;gap:12px;margin-bottom:20px}
     :root[data-nav="fold"] .logo{font-size:12px;letter-spacing:.16em}
-    :root[data-nav="fold"] :is(.tagline,.meta,.wh,.tog .n,.ex,.go){display:none}
+    :root[data-nav="fold"] :is(.tagline,.meta,.wh,.tog .n,.ex,.go,span.th){display:none}
     /* the strip is labelled by genre (photography, street, music…), not by project */
     :root[data-nav="fold"] .tog{display:flex;justify-content:space-between;align-items:center;padding:14px 0 4px;font:400 11px/1.3 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
     :root[data-nav="fold"] .gsec>.tog{padding:10px 0 4px;font-size:10px;color:var(--mute)}
@@ -312,19 +312,21 @@ const WORK = [
   {id:'photography', name:'Photography', projects:[
     {id:'boulevard', group:'Music', name:"L'Boulevard", th:'boulevard', info:'Three rooms · each opens in its own style', boulevard:true,
      doors:[['Connection','Band'],['Movement','Movement'],['Faces and Eyes','Faces']]},
-    {id:'jazz', group:'Music', name:'Jazz', th:'jazz-0037-2', info:'American Arts Center · 16.05.2025', imgs:["jazz-0037-2", "jazz-8843", "jazz-8933", "jazz-8859", "jazz-0005", "jazz-0032", "jazz-8819", "x212203_272216", "x419019_144295", "x100262_436316", "x779934_841075", "x171283_202206", "x924209_35169", "x86830_191438", "x598080_647526", "jazz-8801", "jazz-8800", "jazz-0053", "jazz-0054", "jazz-0076", "jazz-0011-2"]},
-    {id:'augmented-cube', group:'Music', name:'Augmented Cube', th:'augmented-cube-9433-2', info:'American Arts Center · 30.05.2025', imgs:["augmented-cube-9433", "augmented-cube-9452", "augmented-cube-9453", "augmented-cube-9601", "augmented-cube-9640", "augmented-cube-9641"]},
     {id:'gnawa', group:'Music', name:'Gnawa', th:'majid-bekkas-0203', info:'', cats:[
       {name:'Majid Bekkas', th:'majid-bekkas-0203', info:'American Arts Center · 11.04.2026', imgs:["majid-bekkas-0077", "majid-bekkas-0203", "majid-bekkas-0184", "majid-bekkas-0230", "majid-bekkas-0187", "majid-bekkas-0235", "majid-bekkas-0227", "majid-bekkas-0225"]},
       {name:'Qamoum', th:'gnawa-1165-3', info:'American Arts Center · 16.03.2025', imgs:["gnawa-1165", "gnawa-1166", "gnawa-1187", "gnawa-1259", "gnawa-1277", "gnawa-1359"]},
       {name:'Mkan Sansi', th:'mkan-sansi-0244', info:'12.07.2025', imgs:["mkan-sansi-0013", "mkan-sansi-0066", "mkan-sansi-0075", "mkan-sansi-0132", "mkan-sansi-0133", "mkan-sansi-0232", "mkan-sansi-0234", "mkan-sansi-0301", "mkan-sansi-0342"]}]},
+    {id:'rooftop-sessions', group:'Music', name:'Rooftop Sessions', th:'augmented-cube-9641', info:'American Arts Center', cats:[
+      {name:'Augmented Cube', th:'augmented-cube-9433-2', info:'American Arts Center · 30.05.2025', imgs:["augmented-cube-9433", "augmented-cube-9452", "augmented-cube-9453", "augmented-cube-9601", "augmented-cube-9640", "augmented-cube-9641"]},
+      {name:'Disco Atlas', info:'American Arts Center · 26.06.2025', imgs:["x449771_372156", "x899978_736484", "x883002_833465", "x635699_568221"]},
+      {name:'Nanofunk', th:'x369338_339662', info:'American Arts Center · 28.07.2025', imgs:["x369338_339662", "x212033_187187", "x374118_196552", "x310513_96852"]},
+      {name:'Mega Ran & Nanofunk', th:'megaran-nanofunk-0006', info:'American Arts Center · 02.05.2026', imgs:["megaran-nanofunk-0006", "megaran-nanofunk-0055", "megaran-nanofunk-0097", "megaran-nanofunk-0124", "megaran-nanofunk-0128", "megaran-nanofunk-0129"]}
+    ]},
+    {id:'jazz', group:'Music', name:'Jazz', th:'jazz-0037-2', info:'American Arts Center · 16.05.2025', imgs:["jazz-0037-2", "jazz-8843", "jazz-8933", "jazz-8859", "jazz-0005", "jazz-0032", "jazz-8819", "x212203_272216", "x419019_144295", "x100262_436316", "x779934_841075", "x171283_202206", "x924209_35169", "x86830_191438", "x598080_647526", "jazz-8801", "jazz-8800", "jazz-0053", "jazz-0054", "jazz-0076", "jazz-0011-2"]},
     {id:'summer-sessions', group:'Music', name:'Summer Sessions', th:'x19901_61074', info:"liquid.bridge · Seamen's Club Casablanca · 22.08.2026", imgs:["x627811_787172", "x212123_298179", "x429051_116215", "x19901_61074", "x598590_156911", "x501188_613690", "x227090_463441", "x316163_761898", "x823059_615258", "x613504_703056", "x609377_644968", "x980983_323513", "x562246_550939", "x996677_378388", "x520530_220013", "x241472_359800", "x738420_540762"]},
-    {id:'megaran-nanofunk', group:'Music', name:'Mega Ran & Nanofunk', th:'megaran-nanofunk-0006', info:'American Arts Center · 02.05.2026', imgs:["megaran-nanofunk-0006", "megaran-nanofunk-0055", "megaran-nanofunk-0097", "megaran-nanofunk-0124", "megaran-nanofunk-0128", "megaran-nanofunk-0129"]},
-    {id:'nanofunk', group:'Music', name:'Nanofunk', th:'nanofunk-0003', info:'American Arts Center · 28.07.2025', imgs:["x369338_339662", "x212033_187187", "x374118_196552", "x310513_96852"]},
     {id:'hellboy-mehdi', group:'Music', name:'Mehdi Ainak & Hellboy', info:'lapero.marrokii · 27.06.2025', imgs:["x423896_575352", "x426054_884570", "x258727_548040", "x250810_951131", "x123906_781973", "x468228_490555", "x385030_955491"]},
     {id:'ayoub-hattab', group:'Music', name:'Ayoub Hattab', th:'x200018_298173', info:'American Arts Center · 13.06.2025', imgs:["x839456_462094", "x395082_452071", "x774752_688224", "x93155_981252", "x296914_894376", "x200018_298173"]},
     {id:'jamila', group:'Music', name:'Jamila & the Other Heroes', th:'jamila-9159-2', info:'American Arts Center · 22.11.2025', imgs:["x514453_36871", "x314200_830168", "x659645_176854", "x53647_656038", "x669414_780304", "x272404_386440", "x92561_931639"]},
-    {id:'disco-atlas', group:'Music', name:'Disco Atlas', info:'American Arts Center · 26.06.2025', imgs:["x449771_372156", "x899978_736484", "x883002_833465", "x635699_568221"]},
     {id:'noches', group:'Music', name:'Noches de Ramadán', info:'Jinān Al Andalus · American Arts Center · 24.02.2026', imgs:['x334930_867208','x833362_974196','x525055_910195']},
     {id:'casablanca', group:'Places', name:'Casablanca', th:'casablanca-0001-web-2', info:'Street · Casablanca', cats:[
       {name:'Casaverde', info:'26.11.2026', th:'casablanca-0005', hid:["casablanca-0007"], imgs:["casablanca-0004", "casablanca-0009", "casablanca-0001", "casablanca-0005", "casablanca-0008", "casablanca-0002", "casablanca-0003", "casablanca-0006", "casablanca-0010"]},
@@ -350,10 +352,10 @@ const WORK = [
 
 const nav = document.getElementById('work'), view = document.getElementById('view');
 let no = 0;
-const row = (name, th, extra = '') => `<span class="no">${String(++no).padStart(2, '0')}</span><span class="nm">${name}${extra}</span><img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy"><span class="go" aria-hidden="true">↘</span>`;
+const row = (name, th, extra = '') => `<span class="no">${String(++no).padStart(2, '0')}</span><span class="nm">${name}${extra}</span>${th ? `<img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy">` : '<span class="th"></span>'}<span class="go" aria-hidden="true">↘</span>`;
 const tabId = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');  // #photography/casablanca/sidi-maarouf
 const tab = (href, name, th) => `<li><a class="tab" href="${href}"><span>${name}</span><img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy"></a></li>`;  // L'Boulevard's rooms: t/boulevard-<room>.jpg
-const item = (s, p) => `<li><a href="#${s.id}/${p.id}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a>${p.cats || p.doors ? `<ul class="tabs">${(p.cats || []).map(c => tab(`#${s.id}/${p.id}/${tabId(c.name)}`, c.name, c.th || c.imgs[0])).join('')}${(p.doors || []).map(([name, dir]) => tab(`#${s.id}/${p.id}/${dir}`, name, `boulevard-${dir.toLowerCase()}`)).join('')}</ul>` : ''}</li>`;
+const item = (s, p) => `<li><a href="#${s.id}/${p.id}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th === 'none' ? '' : p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a>${p.cats || p.doors ? `<ul class="tabs">${(p.cats || []).map(c => tab(`#${s.id}/${p.id}/${tabId(c.name)}`, c.name, c.th || c.imgs[0])).join('')}${(p.doors || []).map(([name, dir]) => tab(`#${s.id}/${p.id}/${dir}`, name, `boulevard-${dir.toLowerCase()}`)).join('')}</ul>` : ''}</li>`;
 const toggle = (id, label, n, cls) => `<button class="tog ${cls}" aria-expanded="false" aria-controls="${id}"><span>${label}<span class="n mono">${n}</span></span><span class="pm" aria-hidden="true">+</span></button>`;
 const ARCHIVE_IN_MENU = false;  // the archive still works at #photography/archive; true puts its row back in the menu
 nav.innerHTML = WORK.map(s => {
@@ -453,7 +455,7 @@ archive().then(m => m.load()).then(d => { const n = nav.querySelector('.arch .n'
 WORK.forEach(s => { if (s.id !== 'photography') nav.querySelector(`[data-sec="${s.id}"] .selw .n`).textContent = sectionList(s).length; });
 function openSec(id){ const s = nav.querySelector(`[data-sec="${id}"]`); if (s) setOpen(s, true); }
 
-const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi'};  // pages that became series of Gnawa: old links still land on them
+const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi', 'augmented-cube': 'rooftop-sessions/augmented-cube', 'disco-atlas': 'rooftop-sessions/disco-atlas', 'nanofunk': 'rooftop-sessions/nanofunk', 'megaran-nanofunk': 'rooftop-sessions/mega-ran-nanofunk'};  // pages that became series: old links still land on them
 function render(){
   const [path, query = ''] = location.hash.slice(1).split('?'), [sid, pid, room] = path.split('/');
   const wasLbv = document.body.classList.contains('lbv-on');

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Page editor</title>
 <link rel="stylesheet" href="tag.css">
-<link rel="stylesheet" href="pages.css?v=13">
+<link rel="stylesheet" href="pages.css?v=14">
 </head>
 <body>
 <!-- Private tool, linked from nowhere: arrange a page's photos by hand (order, remove, menu photo, featured, add from files).
@@ -18,6 +18,7 @@
   <button id="editinfo" type="button">edit info</button>
   <label class="add">add photos<input type="file" id="files" accept="image/jpeg" multiple></label>
   <label class="add" id="thadd">menu photo from a file<input type="file" id="thfile" accept="image/jpeg"></label>
+  <button type="button" id="thnone" hidden aria-pressed="false" title="Show only the page's name in the menu, its series keep their photos">no menu photo</button>
   <button type="button" id="thnow" hidden title="Menu photo: click to crop it"><img alt="Menu photo: crop it"></button>
   <span id="status" aria-live="polite"></span>
   <button id="undo" type="button" disabled title="Undo (Ctrl+Z)">undo</button>
@@ -75,6 +76,6 @@
   </div>
   <div class="pv-stage"><button type="button" id="pv-p" aria-label="Previous">←</button><img id="pv-img" alt=""><button type="button" id="pv-n" aria-label="Next">→</button></div>
 </dialog>
-<script type="module" src="pages.js?v=15"></script>
+<script type="module" src="pages.js?v=16"></script>
 </body>
 </html>

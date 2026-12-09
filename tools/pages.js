@@ -110,8 +110,7 @@ const ordering = sid => { const k = 'order|' + sid, ps = WORK.find(s => s.id ===
   if (!edits.has(k)) edits.set(k, {order: true, sid, p: {}, groups: [...new Set(ps.map(p => p.group))].map(g => ({name: g, ids: ps.filter(p => p.group === g).map(p => p.id)})), touched: false});
   return edits.get(k); };
 
-function page(){
-  const k = $('#page').value;
+function page(k = $('#page').value){
   if (k.startsWith('selected|')) return chosen(k.slice(9));
   if (k.startsWith('order|')) return ordering(k.slice(6));
   if (!edits.has(k)) {
@@ -143,11 +142,12 @@ function draw(focus){
     : `${e.imgs.length} ${e.p.poster ? 'poster' : 'photo'}${e.imgs.length === 1 ? '' : 's'} · ${e.imgs.filter(id => isFeatured(id, e.sid)).length} ★${e.hid.length ? ` · ${e.hid.length} hidden` : ''}`;
   syncBar();
   const mth = e.main ? e.th || e.p.cats[0].imgs[0] : th;  // what the menu shows, as index.html's item()
-  $('#thnow').hidden = !mth || !!(e.selected || e.order); $('#thnow').disabled = !!e.p.poster; if (mth) $('#thnow img').src = menuSrc(mth);  // posters are not cropped
+  $('#thnone').hidden = !e.main; $('#thnone').setAttribute('aria-pressed', e.th === 'none');
+  $('#thnow').hidden = !mth || mth === 'none' || !!(e.selected || e.order); $('#thnow').disabled = !!e.p.poster; if (mth) $('#thnow img').src = menuSrc(mth);  // posters are not cropped
   if (e.order) {  // tiles keyed "<group>.<page>", group headings "g<group>"
     const proj = id => WORK.find(s => s.id === e.sid).projects.find(p => p.id === id); let n = 0;
     tiles.innerHTML = e.groups.map((g, gi) => (g.name ? `<li class="ghead" data-i="g${gi}"><b>${esc(g.name)}</b><button data-a="up" aria-label="Move ${esc(g.name)} up">↑</button><button data-a="down" aria-label="Move ${esc(g.name)} down">↓</button></li>` : '')
-      + g.ids.map((id, i) => { const p = proj(id), sp = series(p); return `<li draggable="true" data-i="${gi}.${i}"><img draggable="false" src="${esc(menuSrc(p.th || (p.imgs || p.cats[0].imgs)[0]))}" alt="" loading="lazy">
+      + g.ids.map((id, i) => { const p = proj(id), sp = series(p); return `<li draggable="true" data-i="${gi}.${i}"><img draggable="false" src="${esc(menuSrc(p.th || (p.imgs || p.cats[0].imgs)[0]))}" alt="" loading="lazy"${p.th === 'none' ? ' hidden' : ''}>
       <div class="meta"><b>${String(++n).padStart(2, '0')}</b><span>${esc(p.name)}</span></div>
       <div class="tools"><button data-a="left" aria-label="Move ${esc(p.name)} earlier">←</button><button data-a="right" aria-label="Move ${esc(p.name)} later">→</button></div></li>`
       + (sp.length ? `<li class="series"><ul>` : '') + sp.map((c, ci) => `<li class="tab" data-i="t${gi}-${i}.${ci}"><img draggable="false" src="${esc(menuSrc(c.th))}" alt="${c.n === undefined ? '' : 'Open ' + esc(c.name)}" loading="lazy">
@@ -163,7 +163,7 @@ function draw(focus){
     return `<li draggable="true" data-i="${i}" data-id="${esc(id)}"${cls ? ` class="${cls}"` : ''}><img draggable="false" src="${esc(src(id))}" alt="" loading="lazy">
     <div class="meta"><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(added[id] ? cap || 'new · no camera line' : e.selected ? rec(id)?.alt || owner(id) : cap || (photo ? 'no camera line' : ''))}</span>${e.selected && i < 6 ? '<span class="hbadge">home</span>' : ''}</div>
     <div class="tools"><button data-a="left" aria-label="Move ${i + 1} earlier">←</button><button data-a="right" aria-label="Move ${i + 1} later">→</button><button data-a="first" aria-label="Send ${i + 1} first"${i === 0 ? ' disabled' : ''}>#1</button>
-    ${e.selected ? '' : `<button data-a="th" aria-pressed="${th === id}">menu</button>`}${e.selected ? '' : `<button data-a="star" aria-pressed="${isFeatured(id, e.sid)}" aria-label="In Selected work">${isFeatured(id, e.sid) ? '★' : '☆'}</button>`}
+    ${e.selected ? '' : `<button data-a="th" aria-pressed="${th === id}">menu</button>`}${e.cat ? `<button data-a="pth" aria-pressed="${mainOf(e).th === id}" title="Use as ${esc(e.p.name)}'s menu photo">page</button>` : ''}${e.selected ? '' : `<button data-a="star" aria-pressed="${isFeatured(id, e.sid)}" aria-label="In Selected work">${isFeatured(id, e.sid) ? '★' : '☆'}</button>`}
     ${e.selected ? '' : `<button data-a="hide" aria-label="Hide ${i + 1}" title="Take it off the site, keep it here">hide</button>`}<button class="x" data-a="x" aria-label="Remove ${i + 1}">×</button></div></li>`;
   }).join('') + (e.hid || []).map((id, j) => `<li class="hid" data-h="${j}" data-id="${esc(id)}"><img src="${esc(src(id))}" alt="" loading="lazy">
     <div class="meta"><b>hidden</b><span>${esc(captionOf(id))}</span></div>
@@ -171,6 +171,7 @@ function draw(focus){
   if (focus) tiles.querySelector(`li[data-i="${focus[0]}"] [data-a="${focus[1]}"]`)?.focus();
 }
 
+const mainOf = e => page(`${e.sid}|${e.p.id}|`);  // a series' page, opened as itself
 const change = focus => { page().touched = true; dirty = true; $('#status').textContent = 'unsaved changes'; syncBar(); draw(focus); };
 const move = (from, to, a, l = page().imgs, g) => { if (to < 0 || to >= l.length || from === to) return; snapshot(); l.splice(to, 0, l.splice(from, 1)[0]); change(a && [g === undefined ? to : `${g}.${to}`, a]); };
 
@@ -216,6 +217,7 @@ tiles.addEventListener('click', ev => {
   const i = +b.closest('li').dataset.i, e = page(), id = e.imgs[i];
   if (b.dataset.a === 'left' || b.dataset.a === 'right') return move(i, i + (b.dataset.a === 'left' ? -1 : 1), b.dataset.a);
   if (b.dataset.a === 'first') return move(i, 0, 'first');
+  if (b.dataset.a === 'pth') { const m = mainOf(e); snapshot(); m.th = id; m.touched = true; change([i, 'pth']); return cropMenu(id); }  // the page's menu photo, from inside one of its series
   snapshot();
   if (b.dataset.a === 'th') e.th = id;
   if (b.dataset.a === 'star') { const c = chosen(e.sid); c.imgs = c.imgs.includes(id) ? c.imgs.filter(x => x !== id) : [...c.imgs, id]; c.touched = true; }
@@ -405,6 +407,7 @@ for (const [b, whole] of [['#crop-ok', false], ['#crop-whole', true]]) $(b).addE
 });
 $('#crop-x').addEventListener('click', () => $('#cropdlg').close());
 new ResizeObserver(() => crop && $('#cropdlg').open && putCrop(crop.x, crop.y)).observe($('#crop-img'));  // the frame follows the photo when the window changes size
+$('#thnone').addEventListener('click', () => { const e = page(); snapshot(); e.th = e.th !== 'none' ? 'none' : e.origTh !== 'none' ? e.origTh : undefined; change(); });  // th 'none': the menu row shows only the name, its series keep their photos
 $('#thnow').addEventListener('click', () => { const e = page(); if (!e.p?.poster) cropMenu(e.main ? e.th || e.p.cats[0].imgs[0] : e.th || e.imgs[0], added[e.th]?.full); });
 
 const fail = msg => { $('#errors').textContent = msg; $('#status').textContent = ''; };
@@ -457,7 +460,7 @@ $('#save').addEventListener('click', async () => {
       added: Object.fromEntries(e.imgs.filter(id => added[id]?.thumb).map(id => [id, {w: added[id].thumb.w, h: added[id].thumb.h, date: added[id].date}]))});
     for (const e of pages) {  // the menu shows th, or the first photo: its small copy must exist
       const th = e.th || e.imgs?.[0];  // a tab's row shows its own menu photo, else its first
-      if (th && !crops[th] && !(await has(`assets/home/t/${th}.jpg`))) await write(`assets/home/t/${th}.jpg`, added[th]?.menu || await jpeg(await createImageBitmap(added[th]?.big || await file(`assets/home/${th}.jpg`)), 192, 120));
+      if (th && th !== 'none' && !crops[th] && !(await has(`assets/home/t/${th}.jpg`))) await write(`assets/home/t/${th}.jpg`, added[th]?.menu || await jpeg(await createImageBitmap(added[th]?.big || await file(`assets/home/${th}.jpg`)), 192, 120));
     }
     // Selected work lives in index.html, one list per section; removed photos leave every list
     const cur = readSelected(html), lists = [...edits.values()].filter(e => e.selected && e.touched);
