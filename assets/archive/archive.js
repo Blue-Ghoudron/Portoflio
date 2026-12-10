@@ -20,18 +20,19 @@ const genreLabel = (d, id) => d.taxonomy.flatMap(t => [t, ...t.children]).find(g
 const when = p => p.date ? p.date.split('-').reverse().join('.') : p.year ?? '';
 
 // where each photo comes from: its homepage project, else its L'Boulevard room
-function origins(d, work){
+function origins(d, work, tabId){
   const m = new Map();
   for (const s of d.series) for (const id of s.photoIds) m.set(id, {label: s.title, href: s.href});
-  for (const sec of work) for (const p of sec.projects) for (const id of p.imgs || []) m.set(id, {label: p.name, href: `#${sec.id}/${p.id}`});
+  for (const sec of work) for (const p of sec.projects) for (const c of p.cats || [p]) for (const id of c.imgs || [])  // a tab's photos name their tab, as picks() in index.html
+    m.set(id, {label: c.name, href: `#${sec.id}/${p.id}` + (p.cats ? '/' + tabId(c.name) : '')});
   return m;
 }
 
-export async function showArchive(v, query, work, after, layout = ''){
+export async function showArchive(v, query, work, after, layout = '', tabId){
   view = v; settle = after || settle; tools = layout;
   const d = await load();
   if (!location.hash.startsWith('#photography/archive')) return;  // the visitor left while the data was loading
-  from ||= origins(d, work);
+  from ||= origins(d, work, tabId);
   state = parseQuery(query, d);
   draw(d);
 }

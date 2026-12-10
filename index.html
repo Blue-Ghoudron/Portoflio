@@ -775,7 +775,7 @@ function render(){
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false)); openSec(sid);
     nav.querySelector('.arch')?.setAttribute('aria-current', 'page');
     if (!view.querySelector('.archive')) view.innerHTML = '<section class="proj archive"><h2>Archive</h2></section>';
-    archive().then(m => m.showArchive(view, query, WORK, settle, VT));
+    archive().then(m => m.showArchive(view, query, WORK, settle, VT, tabId));
     setMenu(false);
   } else if (sec && !pid) {
     document.title = `${sec.name} — SKIMART`;
