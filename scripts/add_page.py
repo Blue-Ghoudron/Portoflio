@@ -92,6 +92,8 @@ def main():
     folder = a.folder.rstrip('/'); originals = a.originals or os.path.dirname(folder)
     if re.search(rf"^    \{{id:'{re.escape(a.id)}',.*\bcats:\[", open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(), re.M):  # tabs span several lines: this script would flatten them
         sys.exit(f'{a.id} has tabs: change it in tools/pages.html instead')
+    if re.search(rf"^    \{{id:'{re.escape(a.id)}',.*\bposter:true", open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(), re.M):  # this script writes photo pages: the posters would go
+        sys.exit(f'{a.id} is a poster page: pick another id')
 
     index = {}
     for r, _, fs in os.walk(originals):
@@ -104,6 +106,8 @@ def main():
     for e in exports(folder):
         src = os.path.join(folder, e); stem = os.path.splitext(os.path.basename(e))[0]
         pid = f'{a.id}-' + slug(re.sub(r'^[A-Za-z]+_', '', stem))
+        if any(p['id'] == pid for p in photos):  # nothing is written yet
+            sys.exit(f'{pid} twice: {e} has the same file name as another export, with a different picture. Rename or remove one')
         meta = exif(src)  # a straight camera JPG carries its own
         if not meta:
             key = re.match(r'([A-Za-z]+_?\d+)', stem); cands = index.get(key.group(1).upper(), []) if key else []

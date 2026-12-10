@@ -65,6 +65,14 @@ try:
     ok(star not in {x['id'] for x in json.load(open(os.path.join(site, 'data/photos.json'), encoding='utf-8'))}, 'starred photo leaves the archive')
     ok(f"th:'{new_th}'" in out and os.path.exists(os.path.join(site, f'assets/home/t/{new_th}.jpg')), 'new menu photo and its small copy')
     ok(not os.path.exists(os.path.join(site, f'assets/home/t/{only}.jpg')), 'old menu-only photo small copy deleted')
+
+    # refused before anything is written: a poster page's id, and the same file name twice with different pictures
+    poster = re.search(r"^    \{id:'([^']+)',[^\n]*\bposter:true, imgs:\[", h, re.M).group(1)
+    r = subprocess.run([sys.executable, '-I', os.path.join(site, 'scripts/add_page.py'), exp, poster, '--originals', exp], capture_output=True, text=True)
+    ok(r.returncode != 0 and open(p, encoding='utf-8').read() == h, f'poster page {poster} refused, nothing written')
+    os.makedirs(os.path.join(exp, 'Picks')); shutil.copy(os.path.join(ROOT, 'assets/home', star + '.jpg'), os.path.join(exp, 'Picks', 'IMG_' + new_th[len(pid) + 1:] + '.jpg'))
+    r = run()
+    ok(r.returncode != 0 and open(p, encoding='utf-8').read() == h, 'the same file name twice refused, nothing written')
 finally:
     shutil.rmtree(tmp)
 
