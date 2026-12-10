@@ -80,7 +80,7 @@ $('#nsec').addEventListener('change', groupField); $('#nin').addEventListener('c
 $('#newform').addEventListener('submit', ev => {
   if (ev.submitter?.value !== 'ok') return;
   const sec = WORK.find(s => s.id === $('#nsec').value), name = $('#nname').value.trim(), group = grouped(sec.id) ? $('#ngroup').value.trim() : '';
-  const inside = sec.projects.find(p => p.cats && p.id === $('#nin').value), key = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const inside = sec.projects.find(p => p.cats && p.id === $('#nin').value);
   if (inside) {  // a new tab: a heading and its photos inside the page (#section/page/<tab>)
     const err = !name || name.includes('|') ? 'a name, please (no |)' : inside.cats.some(c => key(c.name) === key(name)) ? `"${inside.name}" already has a tab called ${name}` : '';
     if (err) { ev.preventDefault(); $('#nerr').textContent = err; return; }
@@ -129,7 +129,8 @@ const isFeatured = (id, sid) => chosen(sid).imgs.includes(id);
 const captionOf = id => (id in labelEdits) ? labelEdits[id] : (added[id]?.label ?? labels[id] ?? '');
 const src = id => added[id] ? added[id].url : rec(id) ? '../' + rec(id).thumb : `../assets/home/${id}.jpg`;
 const fullSrc = id => added[id] ? added[id].url : rec(id) ? '../' + rec(id).image : `../assets/home/${id}.jpg`;
-const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.sid}/${e.p.id}${e.cat ? '/' + slug(e.cat) : ''}`;
+const key = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');  // a tab's address, as tabId in index.html (it keeps a dash at either end)
+const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.sid}/${e.p.id}${e.cat ? '/' + key(e.cat) : ''}`;
 
 function draw(focus){
   const e = page(), photo = !e.p.poster && !e.selected, th = e.th || e.imgs?.[0];
