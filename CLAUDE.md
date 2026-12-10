@@ -16,7 +16,7 @@ Always serve over http, not `file://`: the homepage reads the L'Boulevard iframe
 ~/.venvs/playwright/bin/python -I tests/flow.py [base-url]    # default http://localhost:8026/; exit 1 + FAILS list on any break
 ```
 
-`tests/flow.py` clicks every menu link, the CTA, About, logo, burger, theme switch and photo viewer, every room inside the L'Boulevard frame, and every Boulevard page's nav, theme and handles, at 390, 820 and 1440 px (the three sizes run at the same time; `flow.py <base-url> mobile` runs one). It is the full test and takes minutes: **run it only when the user asks for the full test.**
+`tests/flow.py` clicks every menu link, the CTA, About, logo, burger, theme switch and photo viewer, every room inside the L'Boulevard frame, and every Boulevard page's nav, theme and handles, at 390, 820 and 1440 px (the three sizes run at the same time, about 3.5 minutes; `flow.py <base-url> mobile` runs one; run no other browser test beside it, or its reloads time out). It is the full test: **run it only when the user asks for the full test.**
 
 The user's rule (10.12.2026): after a change, test only the thing just added or fixed, in the background; never a full run unless they ask. The quick test for each part (times measured 10.12.2026):
 

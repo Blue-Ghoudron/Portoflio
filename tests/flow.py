@@ -4,7 +4,8 @@ every room inside the L'Boulevard frame, and each Boulevard page on its own, at 
     python3 -m http.server 8026 --bind 127.0.0.1          # from the repo root
     ~/.venvs/playwright/bin/python -I tests/flow.py [base-url] [mobile|tablet|desktop]   # default http://localhost:8026/, every size
 
-With no size the three sizes run at the same time, one process each (about a third of the time).
+With no size the three sizes run at the same time, one process each (203 s instead of 308 s on 10.12.2026).
+Run nothing else beside it: with other browser tests going, its page reloads passed the 30 s limit.
 
 Prints FAILS: none and exits 0 when everything works; screenshots go to tests/out/flow/.
 """
@@ -24,8 +25,9 @@ os.makedirs(OUT, exist_ok=True)
 ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 if not ONLY:  # the full run: one child per size, their lines gathered here
     kids = [subprocess.Popen([sys.executable, '-I', os.path.abspath(__file__), B, vn], stdout=subprocess.PIPE, text=True) for vn in SIZES]
-    lines = ''.join(k.communicate()[0] for k in kids).splitlines()
-    bad = [l for l in lines if l.startswith('FAILS:') and l != 'FAILS: none'] + [f'FAILS: {vn} crashed (exit {k.returncode})' for vn, k in zip(SIZES, kids) if k.returncode not in (0, 1)]
+    outs = [k.communicate()[0] for k in kids]; lines = [l for o in outs for l in o.splitlines()]
+    # a child that stops on an error prints no FAILS line: that is a fail too, never "none"
+    bad = [l for l in lines if l.startswith('FAILS:') and l != 'FAILS: none'] + [f'FAILS: {vn} stopped on an error (see it above)' for vn, o in zip(SIZES, outs) if 'FAILS:' not in o]
     print('\n'.join([l for l in lines if not l.startswith('FAILS:')] + (bad or ['FAILS: none'])))
     sys.exit(1 if bad else 0)
 
