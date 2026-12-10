@@ -591,6 +591,7 @@ let nextIn = 0;
 const reveal = i => { const now = performance.now(), t = Math.max(now, nextIn); nextIn = t + (reducedMotion() ? 0 : 90); setTimeout(() => i.classList.add('in'), t - now); };
 const settle = () => { vtSync(); view.querySelectorAll('img').forEach(i => {
     const done = () => {
+      if (i._in) return; i._in = 1;  // once: settle() runs again as each grid fills, and a photo already shown must not queue again
       reveal(i);
       const f = i.closest('.grid.lead figure:first-child');
       if (f && i.naturalWidth > i.naturalHeight * 1.1) f.classList.add('wide');
@@ -741,6 +742,7 @@ const projectIndex = (entries, heading, note = '') => `<div class="pindex"><div 
 
 const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi', 'augmented-cube': 'rooftop-sessions/augmented-cube', 'disco-atlas': 'rooftop-sessions/disco-atlas', 'nanofunk': 'rooftop-sessions/nanofunk', 'megaran-nanofunk': 'rooftop-sessions/mega-ran-nanofunk', 'jazz': 'concerts/jazz', 'ayoub-hattab': 'concerts/ayoub-hattab', 'jamila': 'concerts/jamila-the-other-heroes', 'noches': 'concerts/noches-de-ramad-n', 'hellboy-mehdi': 'clubs/mehdi-ainak-hellboy', 'summer-sessions': 'clubs/summer-sessions'};  // pages that became series: old links still land on them
 function render(){
+  nextIn = 0;  // a new page does not wait behind the last page's reveal queue
   document.getElementById('pindex-prev')?.classList.remove('on');
   const [path, query = ''] = location.hash.slice(1).split('?'), [sid, pid, room] = path.split('/');
   const sec = WORK.find(s => s.id === sid), p = sec && sec.projects.find(x => x.id === pid);
