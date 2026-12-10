@@ -488,7 +488,13 @@ burger.onclick = () => setMenu(!document.getElementById('side').classList.contai
 
 const cap = (i, cam) => `<figcaption><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="cam">${(cam || '').replace(/^(.+? · .+?) · /, '$1<br>')}</span></figcaption>`;
 const pix = src => { const k = (String(src).match(/^assets\/home\/(.+)\.jpg$/) || [])[1]; return PIX[k] ? ` style="--p:url(${PIX[k]})"` : ''; };
-const grid = (p, imgs, lead = false) => `<div class="grid${p.poster ? ' poster' : ''}${imgs.length === 1 ? ' solo' : imgs.length <= 4 ? ' small' : ''}${lead && !p.poster && imgs.length >= 5 ? ' lead' : ''}">${imgs.map((f, i) => `<figure data-zoom data-cam="${LABELS[f] || ''}"${pix(F(f))} tabindex="0" role="button" aria-label="Enlarge ${p.poster ? 'poster' : 'photo'} ${i + 1}"><img src="${F(f)}" alt="${p.name}, ${p.poster ? 'poster' : 'photo'} ${i + 1}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${p.poster ? '' : cap(i, LABELS[f])}</figure>`).join('')}</div>`;
+// a tile may load the photo's 600 px copy when that is sharp enough for it: the browser chooses from the true widths and the tile's width
+// (two columns on a phone, else never wider than a third or half of the space beside the folded menu). Known once the archive data is in (SMALL);
+// not for a lone photo or the wide first one. src stays the full file: the viewer and browsers without srcset use it.
+const SMALL = new Map();  // photo id -> [w, h] of its 600 px copy
+const smaller = (f, i, n, lead) => { const [w, h] = SMALL.get(f) || []; return w && n > 1 && !(lead && i === 0)
+  ? ` srcset="assets/archive/t/${f}.jpg ${w}w, ${F(f)} ${w >= h ? 1600 : Math.round(1600 * w / h)}w" sizes="(max-width:820px) 50vw, calc((100vw - 144px) / ${n <= 4 ? 2 : 3})" onerror="this.onerror=null;this.removeAttribute('srcset')"` : ''; };
+const grid = (p, imgs, lead = false) => `<div class="grid${p.poster ? ' poster' : ''}${imgs.length === 1 ? ' solo' : imgs.length <= 4 ? ' small' : ''}${lead && !p.poster && imgs.length >= 5 ? ' lead' : ''}">${imgs.map((f, i) => `<figure data-zoom data-cam="${LABELS[f] || ''}"${pix(F(f))} tabindex="0" role="button" aria-label="Enlarge ${p.poster ? 'poster' : 'photo'} ${i + 1}"><img src="${F(f)}"${smaller(f, i, imgs.length, lead)} alt=""${p.name}, ${p.poster ? 'poster' : 'photo'} ${i + 1}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${p.poster ? '' : cap(i, LABELS[f])}</figure>`).join('')}</div>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const bio = t => t ? `<div class="bio">${t.split('\n').map(l => `<p>${esc(l)}</p>`).join('')}</div>` : '';  // typed in the page editor: text, not HTML
 const toTop = n => n >= 15 ? '<button class="totop" type="button">↑ back to top</button>' : '';
@@ -677,7 +683,7 @@ addEventListener('scroll', () => {
   if (spyRaf) return;
   spyRaf = requestAnimationFrame(() => { spyRaf = 0; syncSpy(); });
 }, {passive: true});
-archive().then(m => m.load()).then(d => { const n = nav.querySelector('.arch .n'); if (n) n.textContent = d.photos.length;
+archive().then(m => m.load()).then(d => { const n = nav.querySelector('.arch .n'); if (n) n.textContent = d.photos.length; d.photos.forEach(p => SMALL.set(p.id, [p.w, p.h]));
   nav.querySelector('[data-sec="photography"] .selw .n').textContent = picks(d).length; }).catch(() => {});
 WORK.forEach(s => { if (s.id !== 'photography') nav.querySelector(`[data-sec="${s.id}"] .selw .n`).textContent = sectionList(s).length; });
 function openSec(id){ const s = nav.querySelector(`[data-sec="${id}"]`); if (s) setOpen(s, true); }
