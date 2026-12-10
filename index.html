@@ -299,7 +299,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .lbv-feat .meta-line{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:rgba(238,255,229,.7)}
   .lbv-feat .cta{display:inline-block;margin-top:14px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#eeffe5;border-bottom:1px solid #337aff;padding-bottom:3px}
   .lbv-feat .prints{display:flex;align-items:flex-end;gap:10px}
-  .lbv-feat .prints img{display:block;height:clamp(84px,9vw,124px);width:auto;box-shadow:0 12px 24px -10px rgba(8,4,9,.75)}
+  .lbv-feat .prints img{display:block;height:clamp(84px,9vw,124px);width:auto;border:3px solid #eeffe5;box-shadow:0 12px 24px -10px rgba(8,4,9,.75)}  /* the 600 px copies have no mat: the border draws it */
   @media (max-width:960px){.lbv-feat{grid-template-columns:1fr}.lbv-feat .prints img{height:clamp(76px,18vw,112px)}}
   .sel{margin-top:clamp(72px,10vw,140px);padding-top:28px;border-top:1px solid var(--line)}
   .home .sel:first-of-type{margin-top:0;padding-top:0;border-top:0}
@@ -798,7 +798,7 @@ function render(){
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), 'Index', 'Photography · Design · Workshops');
     view.innerHTML = `<section class="home"><h1 class="vh">SKIMART · Photographer / Visual Artist</h1>
       <div class="intro"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"><p class="name">Mohamed<br>Ghoujlami</p><p class="roles">Photographer, graphic&nbsp;designer<small>Casablanca, Morocco</small></p><p class="bio">I capture people, places and culture through photography, design and visual storytelling — streets, live music and portraits.</p></div>
-      <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono">Exhibition · 3 rooms</span><h2>L'Boulevard</h2><p class="meta-line mono">Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes</p><span class="cta mono">enter exhibition →</span></div><div class="prints" aria-hidden="true"><img src="${LBV}Movement/images/mov-25-9206.jpg" alt=""><img src="${LBV}Band/images/frame-03.jpg" alt=""><img src="${LBV}Faces/images/fac-25-9304.jpg" alt=""></div></a>
+      <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono">Exhibition · 3 rooms</span><h2>L'Boulevard</h2><p class="meta-line mono">Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes</p><span class="cta mono">enter exhibition →</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>
       ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div><div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div></section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
     if (sid) openSec(sid);
