@@ -2,11 +2,14 @@
 every room inside the L'Boulevard frame, and each Boulevard page on its own, at phone/tablet/desktop.
 
     python3 -m http.server 8026 --bind 127.0.0.1          # from the repo root
-    ~/.venvs/playwright/bin/python -I tests/flow.py [base-url]   # default http://localhost:8026/
+    ~/.venvs/playwright/bin/python -I tests/flow.py [base-url] [mobile|tablet|desktop]   # default http://localhost:8026/, every size
+
+With no size the three sizes run at the same time, one process each (about a third of the time).
 
 Prints FAILS: none and exits 0 when everything works; screenshots go to tests/out/flow/.
 """
 import os
+import subprocess
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -18,6 +21,14 @@ SIZES = {'mobile': (390, 844), 'tablet': (820, 1180), 'desktop': (1440, 900)}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'flow')
 os.makedirs(OUT, exist_ok=True)
 
+ONLY = sys.argv[2] if len(sys.argv) > 2 else None
+if not ONLY:  # the full run: one child per size, their lines gathered here
+    kids = [subprocess.Popen([sys.executable, '-I', os.path.abspath(__file__), B, vn], stdout=subprocess.PIPE, text=True) for vn in SIZES]
+    lines = ''.join(k.communicate()[0] for k in kids).splitlines()
+    bad = [l for l in lines if l.startswith('FAILS:') and l != 'FAILS: none'] + [f'FAILS: {vn} crashed (exit {k.returncode})' for vn, k in zip(SIZES, kids) if k.returncode not in (0, 1)]
+    print('\n'.join([l for l in lines if not l.startswith('FAILS:')] + (bad or ['FAILS: none'])))
+    sys.exit(1 if bad else 0)
+
 fails = []
 def ok(cond, msg):
     if not cond:
@@ -25,7 +36,7 @@ def ok(cond, msg):
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    for vn, (w, h) in SIZES.items():
+    for vn, (w, h) in [(ONLY, SIZES[ONLY])]:
         pg = browser.new_page(viewport={'width': w, 'height': h})
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))

@@ -16,7 +16,19 @@ Always serve over http, not `file://`: the homepage reads the L'Boulevard iframe
 ~/.venvs/playwright/bin/python -I tests/flow.py [base-url]    # default http://localhost:8026/; exit 1 + FAILS list on any break
 ```
 
-`tests/flow.py` clicks every menu link, the CTA, About, logo, burger, theme switch and photo viewer, every room inside the L'Boulevard frame, and every Boulevard page's nav, theme and handles, at 390, 820 and 1440 px. It takes minutes: **never run it, or `node --test`, unless the user asks for the full test.** The user's rule: no tests unless they ask or report a problem; then check only the thing just added or fixed (one small script on that page, seconds), in the background. Archive (F.A) checks: `node --test 'tests/*.test.mjs'` (filter logic + real data), `tests/fa_archive.py` and `tests/fa_tag.py` (Playwright, on the fake photos in `tests/fixtures/fa/`; same `[base-url]` argument). `scripts/add_page.py`: `~/.cache/orbit-render/v/bin/python -I tests/add_page_test.py` (runs it on a throwaway copy of the site). Other checks are `tests/pf-qsm.<n>_*.py` (one per beads task); their reports are in `docs/reports/`. Screenshots go to the gitignored `tests/out/` and `tests/screens/`.
+`tests/flow.py` clicks every menu link, the CTA, About, logo, burger, theme switch and photo viewer, every room inside the L'Boulevard frame, and every Boulevard page's nav, theme and handles, at 390, 820 and 1440 px (the three sizes run at the same time; `flow.py <base-url> mobile` runs one). It is the full test and takes minutes: **run it only when the user asks for the full test.**
+
+The user's rule (10.12.2026): after a change, test only the thing just added or fixed, in the background; never a full run unless they ask. The quick test for each part (times measured 10.12.2026):
+
+- `scripts/add_page.py` → `~/.cache/orbit-render/v/bin/python -I tests/add_page_test.py` (8 s, on a throwaway copy of the site)
+- `tools/pages-core.js` → `node --test tests/pages.test.mjs` (under 1 s)
+- `tools/pages.js`, `tools/pages.html` → `~/.venvs/playwright/bin/python -I tests/pages_tool.py [base-url]` (17 s, saves into a fake folder)
+- `assets/archive/core.js`, `data/` → `node --test tests/fa_core.test.mjs tests/fa_data.test.mjs` (under 1 s)
+- `assets/archive/archive.js` → `tests/fa_archive.py [base-url]` (16 s); `tools/tag.*` → `tests/fa_tag.py [base-url]` (9 s); both use the fake photos in `tests/fixtures/fa/`
+- `scripts/serve.py` → `tests/serve_test.py` (4 s, on a copy of the site)
+- `index.html` or a room → one small Playwright script on that page (seconds); there is no ready-made one
+
+Other checks are `tests/pf-qsm.<n>_*.py` (one per beads task); their reports are in `docs/reports/`. Screenshots go to the gitignored `tests/out/` and `tests/screens/`.
 
 
 ## Architecture
