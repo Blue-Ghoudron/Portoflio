@@ -46,7 +46,7 @@ Always serve over http, not `file://`: the homepage reads the L'Boulevard iframe
 - Pages are about the photographs, not the bands: no band name as a title. Only Faces tags people's Instagram handles. Say each fact once; the user dislikes repeated words.
 - `TASKS.md` / `TASKS-phone.md` hold the history of past passes.
 
-Never touch `Band/screenshots/`. The photo sources in `C:\Users\ghouj\SKIMART` (`/mnt/c/...`) are read-only.
+The photo sources in `C:\Users\ghouj\SKIMART` (`/mnt/c/...`) are read-only.
 
 ## Workflow
 
