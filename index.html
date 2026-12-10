@@ -824,9 +824,11 @@ function render(){
       [p.cats ? 'Series' : '', p.cats ? String(p.cats.length) : ''],
       [p.poster ? 'Posters' : 'Frames', String(pm.n)]
     ]) + (pm.prose ? `<p class="info">${esc(pm.prose)}</p>` : '') : '';
+    // a room typed in any case, or by its title (…/boulevard/connection): its folder; an unknown one: the hub
+    const door = p.boulevard && room && (p.doors.find(([n, d]) => [d.toLowerCase(), tabId(n)].includes(room.toLowerCase())) || [])[1];
     view.innerHTML = p.boulevard
       // the exhibition's own pages run in a frame, so its rooms open here instead of leaving the portfolio
-      ? `<section class="lbv"><iframe src="${LBV}${room ? room + '/' : ''}index.html" title="L'Boulevard exhibition"></iframe></section>`
+      ? `<section class="lbv"><iframe src="${LBV}${door ? door + '/' : ''}index.html" title="L'Boulevard exhibition"></iframe></section>`
       : `<section class="proj"><h2>${esc(p.name)}</h2>${pStrip}${bio(p.bio)}<div class="tools"><p class="hint"><b>⤢</b> click any ${p.poster ? 'poster' : 'photo'} to enlarge</p>${p.poster ? '' : VT}</div>${p.cats ? p.cats.map(c => {
           const cm = parseCatMeta(c, p.poster);
           const cmLine = [cm.place, cm.date, cm.count].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
