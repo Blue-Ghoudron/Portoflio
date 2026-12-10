@@ -438,9 +438,10 @@ $('#save').addEventListener('click', async () => {
     // read the files as they are now on disk, so nothing saved since this page loaded is lost
     let html = await (await file('index.html')).text(), ph = JSON.parse(await (await file('data/photos.json')).text());
     const labJs = await (await file('assets/home/labels.js')).text(), lab = readLabels(labJs), pages = [...edits.values()].filter(e => e.touched && !e.selected && !e.order && !deletedPages.some(d => d.p === e.p)), photoPages = pages.filter(e => !e.main);  // a page with tabs keeps its photos in them
-    for (const e of pages) if (e.p.fresh || e.p.cats?.find(c => c.name === e.cat)?.fresh) {  // before any file is written: an empty page would break the menu
-      if (!e.imgs.length) throw new Error(`"${e.cat || e.p.name}" has no photos yet: add some first`);
-      html = e.p.fresh ? insertProject(html, e.sid, e.p) : insertCat(html, e.p.id, {name: e.cat, info: e.info});
+    for (const e of pages) {  // before any file is written: an empty new page or an emptied tab would break the menu
+      const fresh = e.p.fresh || e.p.cats?.find(c => c.name === e.cat)?.fresh;
+      if ((fresh || e.cat) && !e.imgs.length) throw new Error(`"${e.cat || e.p.name}" has no photos yet: add some first`);
+      if (fresh) html = e.p.fresh ? insertProject(html, e.sid, e.p) : insertCat(html, e.p.id, {name: e.cat, info: e.info});
     }
     for (const e of photoPages) for (const id of e.imgs) if (added[id]) {
       await write(`assets/home/${id}.jpg`, added[id].big);
