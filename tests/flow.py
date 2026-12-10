@@ -101,7 +101,7 @@ with sync_playwright() as p:
             ok(pg.locator('#lb.on').is_visible(), f'{vn} {hr} viewer opens')
             if not mob and n > 1:  # arrows are hidden on small screens
                 pg.click('#lb-n')
-                ok(pg.inner_text('#lb-c').startswith('2'), f'{vn} {hr} viewer next')
+                ok(pg.inner_text('#lb-k').startswith('0002'), f'{vn} {hr} viewer next')
             pg.click('#lb-x')
             ok(not pg.locator('#lb.on').count(), f'{vn} {hr} viewer closes')
 
