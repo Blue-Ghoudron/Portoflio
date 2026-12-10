@@ -184,7 +184,7 @@ test('menu thumbnails: every page row and every tab row has its small copy', asy
   const { existsSync } = await import('node:fs');
   const want = readWork(html).flatMap(s => s.projects.filter(p => !p.boulevard).flatMap(p => [p.th || (p.imgs || p.cats[0].imgs)[0], ...(p.cats || []).map(c => c.th || c.imgs[0])]));
   assert.deepEqual(want.filter(id => id !== 'none' && !existsSync(join(ROOT, 'assets/home/t', id + '.jpg'))), []);  // th 'none': a row with no photo
-  // Selected work shows the 600 px copy of every image, posters too (scripts/fa_thumbs.py makes the missing ones)
+  // every image has its small copy: a photo's for the archive and Selected work, a poster's for the home page and #design (scripts/fa_thumbs.py makes the missing ones)
   const all = readWork(html).flatMap(s => s.projects.flatMap(p => p.imgs || (p.cats || []).flatMap(c => c.imgs)));
   assert.deepEqual(all.filter(id => !existsSync(join(ROOT, 'assets/archive/t', id + '.jpg'))), []);
 });

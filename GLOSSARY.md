@@ -13,7 +13,7 @@ The words used for this site, and their names in the code. One line per word. Us
 - **info line**: the short line under a page's or tab's title (place, date). Code: `info:`. The longer text under it is the **bio** (`bio:`).
 - **camera line**: the caption with a photo's file name, time and camera settings. Code: `LABELS` in `assets/home/labels.js`.
 - **web copy**: the 1600 px file of an image that the site shows. File: `assets/home/<id>.jpg`.
-- **small copy**: the 600 px file of a photo, used in Selected work and the archive. File: `assets/archive/t/<id>.jpg`; the code says "thumb".
+- **small copy**: the smaller file of an image: 600 px for a photo (Selected work, the archive), 1000 px for a poster (the home page, `#design`). File: `assets/archive/t/<id>.jpg`; the code says "thumb".
 - **archive**: the view of every photograph with filters, at `#photography/archive`. Code and docs: "F.A" (Filter Ability), `assets/archive/`, `data/`.
 - **record**: the facts of one photo in the archive (date, place, event). Code: one line of `data/photos.json`.
 - **exhibition**: the L'Boulevard pages, shown inside a frame on the homepage. Code: `boulevard:true`, folder `assets/boulevard/`. Its first page is the **hub**.

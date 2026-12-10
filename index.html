@@ -622,7 +622,7 @@ const picks = d => {
 };
 const sectionList = sec => {
   const ps = sec.projects.filter(p => p.imgs || p.cats).map(p => ({p, imgs: p.imgs || p.cats.flatMap(c => c.imgs)})), out = [];
-  for (let i = 0; ps.some(x => x.imgs[i]); i++) ps.forEach(({p, imgs}) => imgs[i] && out.push({thumb: `assets/archive/t/${imgs[i]}.jpg`, full: F(imgs[i]),  // the 600 px copy in the row, the full one in the viewer
+  for (let i = 0; ps.some(x => x.imgs[i]); i++) ps.forEach(({p, imgs}) => imgs[i] && out.push({thumb: p.poster ? `assets/archive/t/${imgs[i]}.jpg` : F(imgs[i]), full: F(imgs[i]),  // a poster's 1000 px copy in the row, the full one in the viewer
     id: imgs[i], alt: `${p.name}, ${p.poster ? 'poster' : 'photo'} ${i + 1}`, cam: LABELS[imgs[i]] || '', href: `${sec.id}/${p.id}`, label: p.name}));
   const by = new Map(out.map(x => [x.id, x])), chosen = (SELECTED[sec.id] || []).map(id => by.get(id)).filter(Boolean);
   return chosen.length ? chosen : out;
