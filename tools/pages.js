@@ -258,7 +258,7 @@ async function addFiles(fileList){
   for (const f of imgs) {
     const id = newId(e.p.id, f.name, taken), bmp = await createImageBitmap(f, {imageOrientation: 'from-image'}); taken.add(id);
     const big = await jpeg(bmp, 1600), cam = e.p.poster ? null : cameraLine(await f.arrayBuffer(), f.name);
-    added[id] = {big, thumb: e.p.poster ? null : await jpeg(bmp, 600), url: URL.createObjectURL(big), label: cam?.label, date: cam?.date};
+    added[id] = {big, thumb: await jpeg(bmp, 600), url: URL.createObjectURL(big), label: cam?.label, date: cam?.date};  // posters too: the home page and #design show the small copy
     e.imgs.push(id);
   }
   change();

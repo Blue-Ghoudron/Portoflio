@@ -1,4 +1,4 @@
-"""Archive thumbnails: one 600 px (long side) JPEG per photo in data/photos.json, then w/h written back.
+"""Small copies: one 600 px (long side) JPEG per photo in data/photos.json (w/h written back) and per poster in index.html.
 Only makes thumbnails that are missing, so re-running after adding photos is cheap.
 
     ~/.cache/orbit-render/v/bin/python -I scripts/fa_thumbs.py      # Pillow lives in that Python
@@ -6,6 +6,7 @@ FA_DATA=<dir> reads/writes another data folder.
 """
 import json
 import os
+import re
 
 from PIL import Image, ImageOps
 
@@ -15,18 +16,27 @@ DATA = os.environ.get('FA_DATA') or os.path.join(ROOT, 'data')
 path = os.path.join(DATA, 'photos.json')
 photos = json.load(open(path, encoding='utf-8'))
 
+def small(src, out, mat=False):
+    """A 600 px copy of src at out, unless it is there already."""
+    if os.path.exists(out): return 0
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    im = ImageOps.exif_transpose(Image.open(src)).convert('RGB')
+    if mat:  # the rooms print a 41 px cream mat into each file; the archive shows the photo only
+        im = im.crop((MAT, MAT, im.width - MAT, im.height - MAT))
+    im.thumbnail((600, 600), Image.LANCZOS)
+    im.save(out, 'JPEG', quality=82, optimize=True, progressive=True)
+    return 1
+
+
 made = 0
 for p in photos:
     out = os.path.join(ROOT, p['thumb'])
-    if not os.path.exists(out):
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        im = ImageOps.exif_transpose(Image.open(os.path.join(ROOT, p['image']))).convert('RGB')
-        if p['image'].startswith('assets/boulevard/'):  # the rooms print a 41 px cream mat into each file; the archive shows the photo only
-            im = im.crop((MAT, MAT, im.width - MAT, im.height - MAT))
-        im.thumbnail((600, 600), Image.LANCZOS)
-        im.save(out, 'JPEG', quality=82, optimize=True, progressive=True)
-        made += 1
+    made += small(os.path.join(ROOT, p['image']), out, p['image'].startswith('assets/boulevard/'))
     p['w'], p['h'] = Image.open(out).size
+# posters have no record: the home page and #design show their small copies, so every image in WORK gets one
+html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+for i in re.findall(r"""['"]([^'"]+)['"]""", ' '.join(re.findall(r'imgs:\[(.*?)\]', html))):
+    made += small(os.path.join(ROOT, 'assets/home', i + '.jpg'), os.path.join(ROOT, 'assets/archive/t', i + '.jpg'))
 
 # same format as photosJson() in assets/archive/core.js: one record per line
 with open(path, 'w', encoding='utf-8') as f:

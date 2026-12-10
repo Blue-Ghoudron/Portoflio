@@ -616,14 +616,14 @@ const picks = d => {
 };
 const sectionList = sec => {
   const ps = sec.projects.filter(p => p.imgs || p.cats).map(p => ({p, imgs: p.imgs || p.cats.flatMap(c => c.imgs)})), out = [];
-  for (let i = 0; ps.some(x => x.imgs[i]); i++) ps.forEach(({p, imgs}) => imgs[i] && out.push({thumb: F(imgs[i]), full: F(imgs[i]),
+  for (let i = 0; ps.some(x => x.imgs[i]); i++) ps.forEach(({p, imgs}) => imgs[i] && out.push({thumb: `assets/archive/t/${imgs[i]}.jpg`, full: F(imgs[i]),  // the 600 px copy in the row, the full one in the viewer
     id: imgs[i], alt: `${p.name}, ${p.poster ? 'poster' : 'photo'} ${i + 1}`, cam: LABELS[imgs[i]] || '', href: `${sec.id}/${p.id}`, label: p.name}));
   const by = new Map(out.map(x => [x.id, x])), chosen = (SELECTED[sec.id] || []).map(id => by.get(id)).filter(Boolean);
   return chosen.length ? chosen : out;
 };
 const fill = (g, list, max) => {
   const caps = !g.matches('.poster');  // Selected work, here and on the home page, numbers its photos and gives their settings, like a project page
-  g.innerHTML = list.slice(0, max).map((p, i) => `<figure data-zoom data-cam="${p.cam}" data-from-href="#${p.href}" data-from-label="${p.label}"${p.mat ? ' data-mat' : ''}${pix(p.full)} tabindex="0" role="button" aria-label="Enlarge ${p.alt}"><img src="${p.thumb}" data-full="${p.full}"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} alt="${p.alt}" loading="lazy" decoding="async">${caps ? cap(i, p.cam) : ''}</figure>`).join('');
+  g.innerHTML = list.slice(0, max).map((p, i) => `<figure data-zoom data-cam="${p.cam}" data-from-href="#${p.href}" data-from-label="${p.label}"${p.mat ? ' data-mat' : ''}${pix(p.full)} tabindex="0" role="button" aria-label="Enlarge ${p.alt}"><img src="${p.thumb}" data-full="${p.full}" onerror="this.onerror=null;this.src=this.dataset.full"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} alt="${p.alt}" loading="lazy" decoding="async">${caps ? cap(i, p.cam) : ''}</figure>`).join('');
   if (max === Infinity && list.length >= 15 && !g.parentElement.querySelector('.totop')) g.insertAdjacentHTML('afterend', toTop(list.length));
   settle();
 };
