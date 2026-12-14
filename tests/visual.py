@@ -2,7 +2,7 @@
 
     ~/.venvs/playwright/bin/python -I tests/visual.py [base-url] [--update]
 
-Needs the site served (scripts/serve.py, default http://localhost:8026/).
+Needs the site served on this copy's port (scripts/serve.py <port>; 8026 main, 8027 Claude, 8028 agy).
 Approved shots: tests/visual/<page>-<width>.png (committed).
 New shots + red diff images: tests/out/visual/ (gitignored).
 A page fails when more than 1% of its pixels changed. After a change you meant,
@@ -28,7 +28,8 @@ SIZES = {1440: 900, 390: 844}
 LIMIT = 0.01  # share of pixels allowed to change (photo decoding, font smoothing)
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-base = (args[0] if args else "http://localhost:8026/").rstrip("/") + "/"
+PORTS = {"Portoflio-claude": 8027, "Portoflio-agy": 8028}  # main folder: 8026
+base = (args[0] if args else f"http://localhost:{PORTS.get(ROOT.parent.name, 8026)}/").rstrip("/") + "/"
 update = "--update" in sys.argv
 
 

@@ -7,8 +7,10 @@ SKIMART portfolio (Ghoujlami Mohamed, photographer / visual artist, Casablanca):
 ## Run and test
 
 ```bash
-python3 scripts/serve.py    # from the repo root, then open http://localhost:8026/ (same as `python3 -m http.server 8026`, plus saving for tools/)
+python3 scripts/serve.py [port]    # from the repo root (same as `python3 -m http.server`, plus saving for tools/)
 ```
+
+One port per copy, so copies never clash: `Portoflio` 8026, `Portoflio-claude` 8027, `Portoflio-agy` 8028. `tests/view.py` and `tests/visual.py` use their copy's port by themselves.
 
 Always serve over http, not `file://`: the homepage reads the L'Boulevard iframe's document to sync themes, and browsers block that on `file://`.
 
@@ -26,7 +28,7 @@ The user's rule (10.12.2026): after a change, test only the thing just added or 
 - `assets/archive/core.js`, `data/` → `node --test tests/fa_core.test.mjs tests/fa_data.test.mjs` (under 1 s)
 - `assets/archive/archive.js` → `tests/fa_archive.py [base-url]` (16 s); `tools/tag.*` → `tests/fa_tag.py [base-url]` (9 s); both use the fake photos in `tests/fixtures/fa/`
 - `scripts/serve.py` → `tests/serve_test.py` (4 s, on a copy of the site)
-- `index.html` or a room → one small Playwright script on that page (seconds); there is no ready-made one
+- `index.html` or a room → `~/.venvs/playwright/bin/python -I tests/view.py '<view>' [more views]` (about 10 s; a view is `#about`, `#photography/concerts/jazz` or `assets/boulevard/Band/index.html`; JS errors, failed requests, broken images, sideways scroll at 1440 and 390; starts the server itself)
 
 Other checks are `tests/pf-qsm.<n>_*.py` (one per beads task); their reports are in `docs/reports/`. Screenshots go to the gitignored `tests/out/` and `tests/screens/`.
 
@@ -40,6 +42,16 @@ Other checks are `tests/pf-qsm.<n>_*.py` (one per beads task); their reports are
 - Theme: `data-theme` on `<html>`, saved in localStorage `skm-theme`, else the system setting. While the exhibition is open, `body.lbv-on` switches the portfolio to the exhibition palette and follows its switch through a `MutationObserver` on the iframe's `<html data-theme>` (same origin only).
 - Photo viewer: any `[data-zoom]` element opens the full-screen `#lb` viewer (arrows, swipe, click to zoom 2×).
 - The design brief is `docs/briefs/Homepage Implementation Brief.txt`: photographer first, editorial, minimal; near-black / off-white. Don't invent project descriptions, clients or credits.
+
+### Map of `index.html` (search the name; line numbers drift)
+- CSS: `<style>` at the top; poster rows `/* Design rows`, exhibition frame `/* L'Boulevard: an exhibition`, project index `/* Swiss project index`.
+- HTML: side menu `<aside id="side">`, page area `<main id="view">`, viewer `#lb`.
+- Data: `SELECTED` (Selected work), `WORK` (sections → pages → photos), `MOVED` (old addresses).
+- Side menu: `row`, `tab`, `item`, `toggle`, `setOpen`, `foldLabel`, `setActiveTab`, `syncSpy`.
+- Photo grid: `cap` (camera line), `SMALL` + `smaller` (small copies), `grid`, `pnav`, `settle` (photo reveal).
+- Home page Selected work: `fill`, `preview`. Info line: `parseMeta`, `parseCatMeta`, `countLabel`. Page list: `projectIndex`.
+- Router: `render()` (every view). Archive: `archive()` imports `assets/archive/archive.js`.
+- Theme: `themeLabel`. Viewer: `place`, `closeLb`. Hover preview: `canHover`, `hidePrev`.
 
 ### Archive: `#photography/archive` (F.A, spec `docs/specs/2026-10-21-filter-ability.md`)
 - Every photograph (homepage photo projects, Workshops, L'Boulevard rooms) in one view: genre first, then place / city / year / event / artist / client. A place is never a genre.
@@ -68,4 +80,4 @@ The photo sources in `C:\Users\ghouj\SKIMART` (`/mnt/c/...`) are read-only.
 - Name every subagent or session after its task, e.g. `pf-qsm.4 Accessibility audit`.
 - Specs go in `docs/specs/YYYY-MM-DD-<topic>.md` and are written before building.
 - Order: plan → the user approves → implement → review → PR. Never merge without asking.
-- Branches: `Portfolio` is the live branch (GitHub Pages; formerly `Portoflio-Branch`, merged into `main` by PR #2). Worktrees: `Portoflio` (main folder) on `Portfolio`, `Portoflio-claude` on `Claude-Edits` (Claude's), `Portoflio-agy` on `agy-edits` (Antigravity's; `agy-review` is kept for its reviews). Finished work is pushed to `Portfolio` as a fast-forward, only after serving it locally (`scripts/serve.py`) and checking it in the browser. Feature branches (e.g. `Filter-Ability`) branch off `Portfolio`. Several Claude sessions often work in this folder at once: check `git status` before committing, and don't switch branches under another session's feet.
+- Branches: `Portfolio` is the live branch (GitHub Pages). Worktrees: `Portoflio` (main folder) on `Portfolio`, `Portoflio-claude` on `Claude-Edits` (Claude's), `Portoflio-agy` on `agy-edits` (Antigravity's; `agy-review` is kept for its reviews). Finished work is pushed to `Portfolio` as a fast-forward, only after serving it locally (`scripts/serve.py`) and checking it in the browser. Feature branches (e.g. `Filter-Ability`) branch off `Portfolio`. Several Claude sessions often work in this folder at once: check `git status` before committing, and don't switch branches under another session's feet.
