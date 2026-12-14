@@ -42,6 +42,7 @@ Other checks are `tests/pf-qsm.<n>_*.py` (one per beads task); their reports are
 - Theme: `data-theme` on `<html>`, saved in localStorage `skm-theme`, else the system setting. While the exhibition is open, `body.lbv-on` switches the portfolio to the exhibition palette and follows its switch through a `MutationObserver` on the iframe's `<html data-theme>` (same origin only).
 - Photo viewer: any `[data-zoom]` element opens the full-screen `#lb` viewer (arrows, swipe, click to zoom 2×).
 - The design brief is `docs/briefs/Homepage Implementation Brief.txt`: photographer first, editorial, minimal; near-black / off-white. Don't invent project descriptions, clients or credits.
+- Design ideas: first read the **Taste** table at the top of `../Refs/README.md` (SIMO's ★ references, his words, what is already on the site). Ideas only; never copy their code or photos.
 
 ### Map of `index.html` (search the name; line numbers drift)
 - CSS: `<style>` at the top; poster rows `/* Design rows`, exhibition frame `/* L'Boulevard: an exhibition`, project index `/* Swiss project index`.
