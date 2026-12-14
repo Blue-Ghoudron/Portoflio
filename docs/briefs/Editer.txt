@@ -1,0 +1,37 @@
+# SKIMART Portfolio Editor — Master Plan & Constraints
+
+## Context & Constraints
+- Project: SKIMART portfolio (Photography-first exhibition style).
+- Stack: Plain HTML, CSS, Vanilla JavaScript. Python 3 (scripts/serve.py) backend.
+- STRICT RULE 1: NO frontend frameworks (no React, Vue, Alpine, etc.). NO build tools (Webpack, Vite). 
+- STRICT RULE 2: Do NOT redesign the public portfolio.
+- STRICT RULE 3: Do NOT modify existing CSS classes unless strictly necessary. Use existing UI patterns.
+- STRICT RULE 4: Data safety. Do not delete physical image files (.jpg/.webp) when removing a project from the menu.
+
+## Step 1: System Audit (DO NOT WRITE CODE YET)
+Task: Read `index.html`, `tools/pages.html`, `tools/tag.html`, and `scripts/serve.py`.
+1. Map how the `WORK` data structure is represented and updated.
+2. Identify how the Python server (`scripts/serve.py`) expects to receive saved data.
+3. Check existing Playwright tests to see what behaviors must be preserved.
+Action: Output your findings. STOP and wait for the user to approve the audit before writing any code.
+
+## Step 2: Priority 1 - Project Overview
+Task: Modify `tools/pages.html` to create a searchable project list.
+1. Add a UI to display projects in a clear list (Title, group, page ID, cover thumbnail, photo count).
+2. Add vanilla JS to filter by group and sort by menu order/title.
+3. Preserve existing group/page ordering behavior.
+Action: Implement this feature, run Playwright tests, and STOP. Wait for user review.
+
+## Step 3: Priority 2 - Project Editing
+Task: Improve the editing form in `tools/pages.html`.
+1. Organize the form into Identity, Menu, Gallery, and Selected Work sections.
+2. Allow editing of project titles/menu labels while safely preserving page IDs/routes.
+3. Show clear saved/unsaved states and error handling for missing files.
+Action: Implement this feature, verify the Python save script works with the new layout, run tests, and STOP. Wait for user review.
+
+## Step 4: Priority 3 - Create, Duplicate, and Safe Removal
+Task: Build project creation and deletion logic.
+1. Creation: Allow creating/duplicating a project using the established `WORK` data format. Ensure unique IDs.
+2. Safe Removal: If a project is deleted from the editor, ONLY remove it from the `WORK` array. Do NOT delete physical image files.
+3. Warn the user of the consequences before destructive file/data changes.
+Action: Implement this feature, ensure duplicate IDs cannot be created, run all tests, and STOP.
