@@ -597,7 +597,7 @@ const moreLabel = g => { const b = g.nextElementSibling; if (!b || !b.matches('.
 // row titles type themselves in once, the first time they scroll into view (after Darkroom Photo's text scramble)
 const scrObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; scrObs.unobserve(e.target); scramble(e.target); }), {rootMargin: '0px 0px -10% 0px'});
 const scramble = el => {
-  const end = el.textContent, abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#_', t0 = performance.now(), dur = 520;
+  const end = el.textContent, abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#_', t0 = performance.now(), dur = 900;
   const step = now => { const k = Math.min(1, (now - t0) / dur), done = Math.floor(k * end.length);
     el.textContent = end.slice(0, done) + [...end.slice(done)].map(c => c === ' ' ? ' ' : abc[Math.random() * abc.length | 0]).join('');
     if (k < 1) requestAnimationFrame(step); else el.textContent = end; };
@@ -632,7 +632,8 @@ view.addEventListener('click', e => {
   for (let i = 0; i < 256; i++) { x.fillStyle = `rgba(128,128,128,${(.04 + Math.random() * .3).toFixed(2)})`; x.fillRect(i % 16, i >> 4, 1, 1); }
   document.documentElement.style.setProperty('--pix', `url(${c.toDataURL()})`); }
 let nextIn = 0;
-const reveal = i => { const now = performance.now(), t = Math.max(now, nextIn); nextIn = t + (reducedMotion() ? 0 : 90); setTimeout(() => i.classList.add('in'), t - now); };
+// the pixel blocks are an effect, not only a loader: every photo keeps them at least .6 s, even from the cache, then the next follows .15 s later
+const reveal = i => { const now = performance.now(), calm = reducedMotion(), t = Math.max(now + (calm ? 0 : 600), nextIn); nextIn = t + (calm ? 0 : 150); setTimeout(() => i.classList.add('in'), t - now); };
 const settle = () => { vtSync(); if (!reducedMotion()) view.querySelectorAll('.scr:not([data-s])').forEach(el => { el.dataset.s = 1; scrObs.observe(el); }); view.querySelectorAll('img').forEach(i => {
     const done = () => {
       if (i._in) return; i._in = 1;  // once: settle() runs again as each grid fills, and a photo already shown must not queue again
