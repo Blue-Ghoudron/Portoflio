@@ -560,7 +560,7 @@ const justifyGrid = g => {
   let row = [], sumR = 0;
   for (const it of items) {
     const nextW = (sumR + it.r) * targetH + gap * row.length;
-    if (row.length && nextW > W) {
+    if (row.length && nextW > W * (pre ? 1.25 : 1)) {  // home rows may take one more photo and shrink a little, rather than leave a gap
       rows.push({ row, sumR, isLast: false });
       row = [it]; sumR = it.r;
     } else {
@@ -573,7 +573,7 @@ const justifyGrid = g => {
   for (const { row, sumR, isLast } of rows) {
     const avail = W - gap * (row.length - 1);
     const flushH = avail / sumR;
-    const fill = !isLast || (sumR * targetH + gap * (row.length - 1) >= W * 0.72 && flushH <= targetH * 1.38);
+    const fill = (!isLast || (sumR * targetH + gap * (row.length - 1) >= W * 0.72 && flushH <= targetH * 1.38)) && !(pre && flushH > targetH * 1.2);  // home rows: a few wide photos don't stretch the row taller than the others
     const rowH = fill ? flushH : Math.min(targetH, flushH);
     let used = 0;
     row.forEach((it, idx) => {
