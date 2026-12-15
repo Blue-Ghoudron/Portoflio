@@ -141,7 +141,7 @@ const SITE_GROUPS = [
   ]],
   ['Homepage', [
     ['homeName', 'Name (multi-line)', true], ['homeRoles', 'Roles'], ['homeCity', 'City'],
-    ['homeBio', 'Intro bio', true], ['lbvKicker', 'Exhibition kicker'], ['lbvTitle', 'Exhibition title'],
+    ['homeBio', 'Intro bio', true], ['homeAboutCta', 'About link'], ['lbvKicker', 'Exhibition kicker'], ['lbvTitle', 'Exhibition title'],
     ['lbvMeta', 'Exhibition meta line'], ['lbvCta', 'Exhibition CTA'],
     ['indexTitle', 'Index heading'], ['indexSub', 'Index subtitle']
   ]],

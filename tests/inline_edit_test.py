@@ -146,6 +146,8 @@ finally:
 tmp_edit = tempfile.mkdtemp(prefix='skimart-editmode-')
 for d in ['assets/home', 'assets/archive', 'data', 'tools']:
     shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp_edit, d))
+os.makedirs(os.path.join(tmp_edit, 'assets/boulevard'), exist_ok=True)
+shutil.copy(os.path.join(ROOT, 'assets/boulevard/index.html'), os.path.join(tmp_edit, 'assets/boulevard/index.html'))
 shutil.copy(os.path.join(ROOT, 'index.html'), tmp_edit)
 EDIT_PORT = 8099
 EB = f'http://localhost:{EDIT_PORT}/'
@@ -203,11 +205,23 @@ try:
         pg.click('#save')
         pg.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
         ok(pg.text_content('#errors') == '', '--edit Full Editor save error: ' + pg.text_content('#errors'))
+
+        # Two consecutive saves on the same L'Boulevard text (Review 2 #6)
+        pg.goto(EB + 'assets/boulevard/index.html')
+        pg.wait_for_selector('p.statement[data-skm-editable]')
+        pg.locator('p.statement').fill('First & <edit>.')
+        pg.locator('#skm-save').click()
+        pg.wait_for_function("document.getElementById('skm-status').textContent === 'Saved ✓'")
+        pg.locator('p.statement').fill('Second & <edit>.')
+        pg.locator('#skm-save').click()
+        pg.wait_for_function("document.getElementById('skm-status').textContent === 'Saved ✓'")
         ok(not errs, f'--edit page errors: {errs}')
 
     disk_edit_html = open(os.path.join(tmp_edit, 'index.html'), encoding='utf-8').read()
+    disk_lbv_html = open(os.path.join(tmp_edit, 'assets/boulevard/index.html'), encoding='utf-8').read()
     ok('inline-edit.js' not in disk_edit_html and 'skm-edit-token' not in disk_edit_html, 'no editor tags leaked into disk index.html (--edit)')
     ok('Clean \\u003c/script> $&' in disk_edit_html, 'safe escaping saved to disk under --edit')
+    ok('Second &amp; &lt;edit&gt;.' in disk_lbv_html, 'second consecutive Boulevard edit saved cleanly with HTML escaping')
 finally:
     srv_edit.terminate()
     srv_edit.wait()

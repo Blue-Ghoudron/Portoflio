@@ -238,8 +238,9 @@ function wireHtmlText(el, path) {
   const orig = el.textContent;
   if (!orig || !orig.trim()) return;
   makeEditable(el, 'html', orig, val => {
-    if (val === orig) htmlEdits.delete(el);
-    else htmlEdits.set(el, { path, old: escHtml(orig), new: escHtml(val) });
+    const base = el.dataset.skmOrig ?? orig;
+    if (val === base) htmlEdits.delete(el);
+    else htmlEdits.set(el, { path, old: escHtml(base), new: escHtml(val) });
     refreshBar();
   });
 }
