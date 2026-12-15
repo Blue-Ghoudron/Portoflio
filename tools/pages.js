@@ -137,7 +137,7 @@ const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.s
 const SITE_GROUPS = [
   ['Sidebar', [
     ['brand', 'Logo'], ['tagline', 'Tagline'], ['portfolioHeading', 'Portfolio heading'],
-    ['navAbout', 'About link'], ['navEmail', 'Email link'], ['navInstagram', 'Instagram link'], ['navTheme', 'Theme button']
+    ['navAbout', 'About link'], ['navTheme', 'Theme button']
   ]],
   ['Homepage', [
     ['homeName', 'Name (multi-line)', true], ['homeRoles', 'Roles'], ['homeCity', 'City'],
