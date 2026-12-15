@@ -215,6 +215,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .lb .hud>*{position:absolute;padding:14px 16px;white-space:nowrap}
   .lb .hud .tl{left:0;top:0}.lb .hud .tr{right:0;top:0}.lb .hud .bl{left:0;bottom:0}.lb .hud .br{right:0;bottom:0}
   .lb .hud .meter{color:var(--mute)}.lb .hud .meter b{color:var(--sig);font-weight:400}
+  .lb .hud.narrow .meter{display:none}
   @media (max-width:820px){.lb .hud .meter{display:none}}
   .lb .rec,#lb-k{color:var(--sig);font-weight:400}.lb .rec::before{content:"●";margin-right:6px}
   @media (prefers-reduced-motion:no-preference){.lb .rec::before{animation:blink 1.2s steps(1) infinite}}
@@ -322,7 +323,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .grp .cnt{margin-left:14px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);vertical-align:middle}
   /* corner marks: the photo under the mouse gets a viewfinder's four corners (after Darkroom Photo), drawn in its own padding */
   .grid img{box-sizing:border-box}
-  @media (hover:hover) and (pointer:fine){:root .grid figure:hover img.in{padding:7px;background:linear-gradient(var(--ink) 0 0) left top/14px 1px,linear-gradient(var(--ink) 0 0) left top/1px 14px,linear-gradient(var(--ink) 0 0) right top/14px 1px,linear-gradient(var(--ink) 0 0) right top/1px 14px,linear-gradient(var(--ink) 0 0) left bottom/14px 1px,linear-gradient(var(--ink) 0 0) left bottom/1px 14px,linear-gradient(var(--ink) 0 0) right bottom/14px 1px,linear-gradient(var(--ink) 0 0) right bottom/1px 14px;background-repeat:no-repeat;background-color:var(--bg);object-fit:cover}}  /* page colour in the gap, not the photo's placeholder; cover: no side strips (:root outranks the grid's contain rule) */
+  @media (hover:hover) and (pointer:fine){:root:not([data-view="list"]) .grid:not(.fa-grid) figure:hover img.in{padding:7px;background:linear-gradient(var(--ink) 0 0) left top/14px 1px,linear-gradient(var(--ink) 0 0) left top/1px 14px,linear-gradient(var(--ink) 0 0) right top/14px 1px,linear-gradient(var(--ink) 0 0) right top/1px 14px,linear-gradient(var(--ink) 0 0) left bottom/14px 1px,linear-gradient(var(--ink) 0 0) left bottom/1px 14px,linear-gradient(var(--ink) 0 0) right bottom/14px 1px,linear-gradient(var(--ink) 0 0) right bottom/1px 14px;background-repeat:no-repeat;background-color:var(--bg);object-fit:cover}}  /* page colour in the gap, not the photo's placeholder; cover: no side strips (:root outranks the grid's contain rule) */
   .grp .n{color:var(--dim);font:400 11px/1 "IBM Plex Mono",monospace;letter-spacing:.05em;margin-left:8px;vertical-align:super}
   .sel .more{display:block;margin:16px 0 0;padding:10px 18px;min-height:44px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid var(--line);cursor:pointer;transition:color .2s,border-color .2s}
   .sel .more[hidden]{display:none}
@@ -507,7 +508,8 @@ nav.addEventListener('click', e => {
 const fold = document.getElementById('fold');
 const foldLabel = () => { const f = root.dataset.nav === 'fold'; fold.setAttribute('aria-expanded', !f); fold.setAttribute('aria-label', f ? 'Open menu' : 'Collapse menu'); };
 view.addEventListener('click', e => { if (root.dataset.nav === 'fold' || !matchMedia('(min-width: 821px)').matches) return;
-  e.preventDefault(); e.stopPropagation(); fold.click(); }, true);
+  e.preventDefault(); e.stopImmediatePropagation(); fold.click(); }, true);  // stopImmediate: #view's own click handler (viewer) must not run
+const foldIfOpen = () => { if (root.dataset.nav !== 'fold' && matchMedia('(min-width: 821px)').matches) fold.click(); };  // the open panel floats over the page
 fold.onclick = () => { root.dataset.nav = root.dataset.nav === 'fold' ? '' : 'fold'; try { localStorage.setItem('skm-nav', root.dataset.nav); } catch (e) {} foldLabel(); };
 const burger = document.querySelector('.burger');
 const setMenu = open => { document.getElementById('side').classList.toggle('menu', open); burger.setAttribute('aria-expanded', open); burger.textContent = open ? 'CLOSE' : 'MENU'; };
@@ -607,15 +609,18 @@ const moreLabel = g => { const b = g.nextElementSibling; if (!b || !b.matches('.
 // row titles type themselves in once, the first time they scroll into view (after Darkroom Photo's text scramble)
 const scrObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; scrObs.unobserve(e.target); scramble(e.target); }), {rootMargin: '0px 0px -10% 0px'});
 const scramble = el => {
+  if (document.querySelector('script[src*="inline-edit"]')) return;  // never fight the inline editor (its script tag comes after this one)
   const nodes = [...el.childNodes].filter(n => n.nodeType === 3 && n.data.trim()), ends = nodes.map(n => n.data);
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#_', t0 = performance.now(), dur = 900;
   let sr = null;
-  if (!el.closest('[aria-hidden]')) { sr = document.createElement('span'); sr.className = 'vh'; sr.textContent = el.innerText; el.setAttribute('aria-hidden', 'true'); el.after(sr); }
+  const link = el.matches('a, button'), name = el.innerText;  // a link must stay named and never be aria-hidden
+  if (link) el.setAttribute('aria-label', name);
+  else if (!el.closest('[aria-hidden]')) { sr = document.createElement('span'); sr.className = 'vh'; sr.textContent = name; el.setAttribute('aria-hidden', 'true'); el.after(sr); }
   const step = now => { const k = Math.min(1, (now - t0) / dur);
     nodes.forEach((n, i) => { const end = ends[i], done = Math.floor(k * end.length);
       n.data = end.slice(0, done) + [...end.slice(done)].map(c => c === ' ' ? ' ' : abc[Math.random() * abc.length | 0]).join(''); });
     if (k < 1) return requestAnimationFrame(step);
-    nodes.forEach((n, i) => n.data = ends[i]); if (sr) { sr.remove(); el.removeAttribute('aria-hidden'); } };
+    nodes.forEach((n, i) => n.data = ends[i]); if (link) el.removeAttribute('aria-label'); if (sr) { sr.remove(); el.removeAttribute('aria-hidden'); } };
   requestAnimationFrame(step);
 };
 const jPending = new Set();
@@ -632,6 +637,7 @@ const vtSync = () => view.querySelectorAll('.vt button').forEach(b => b.setAttri
 view.addEventListener('click', e => {
   const more = e.target.closest('.more, .grp-b');  // a home row's "view more", or its title (opens it too)
   if (more) { const title = more.matches('.grp-b'), g = title ? more.parentElement.nextElementSibling : more.previousElementSibling;
+    if (title && g.nextElementSibling?.hidden && !g.classList.contains('open')) return;  // nothing hidden: no "view less" either
     const open = title ? g.classList.add('open') || true : g.classList.toggle('open');
     justifyGrid(g); moreLabel(g);
     if (title || !open) g.previousElementSibling.querySelector('.grp-b').scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start'}); return; }
@@ -650,7 +656,7 @@ let nextIn = 0;
 const inView = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { inView.unobserve(e.target); reveal(e.target); } }));
 // the pixel blocks are an effect, not only a loader: every photo keeps them at least .6 s, even from the cache, then the next follows .15 s later
 const reveal = i => { const now = performance.now(), calm = reducedMotion(), t = Math.max(now + (calm ? 0 : 600), nextIn); nextIn = t + (calm ? 0 : 150); setTimeout(() => i.classList.add('in'), t - now); };
-const settle = () => { vtSync(); if (!reducedMotion() && !document.querySelector('script[src*="inline-edit"]')) view.querySelectorAll('.scr:not([data-s]), [data-scr]:not([data-s])').forEach(el => { el.dataset.s = 1; scrObs.observe(el); }); view.querySelectorAll('img').forEach(i => {
+const settle = () => { vtSync(); if (!reducedMotion()) view.querySelectorAll('.scr:not([data-s]), [data-scr]:not([data-s])').forEach(el => { el.dataset.s = 1; scrObs.observe(el); }); view.querySelectorAll('img').forEach(i => {
     const done = () => {
       if (i._in) return; i._in = 1;  // once: settle() runs again as each grid fills, and a photo already shown must not queue again
       inView.observe(i);  // photos in view first; the others when they scroll in
@@ -961,7 +967,8 @@ const place = () => { document.getElementById('lb-t').style.marginLeft = Math.ma
   // viewfinder marks 10 px outside the visible photo (L'Boulevard prints: inside their hidden 44 px mat)
   const m = set[at]?.parentElement.hasAttribute('data-mat') && lbi.naturalWidth ? 44 * lbi.offsetWidth / lbi.naturalWidth : 0, o = 10 - m;
   const box = {left: lbi.offsetLeft - o + 'px', top: lbi.offsetTop - o + 'px', width: lbi.offsetWidth + 2 * o + 'px', height: lbi.offsetHeight + 2 * o + 'px'};
-  Object.assign(document.getElementById('lb-vf').style, box); Object.assign(document.getElementById('lb-hud').style, box); };
+  Object.assign(document.getElementById('lb-vf').style, box); Object.assign(document.getElementById('lb-hud').style, box);
+  document.getElementById('lb-hud').classList.toggle('narrow', lbi.offsetWidth < 420); };  // a narrow portrait: no room for the meter
 // REC timecode: counts while the viewer is open
 let tcTimer = 0;
 const tc = on => { clearInterval(tcTimer); if (!on) return; const t0 = Date.now(), el = document.getElementById('lb-tc');
@@ -987,7 +994,7 @@ lbs.addEventListener('click', e => { if (e.target.closest('.nav')) return;
   if (e.target !== lbi) return closeLb();
   lbs.classList.toggle('z') ? pan(e) : lbi.style.transform = ''; });
 lbs.addEventListener('mousemove', e => lbs.classList.contains('z') && pan(e));
-addEventListener('keydown', e => { if (!lb.classList.contains('on')) return;
+addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.classList.contains('on')) foldIfOpen(); if (!lb.classList.contains('on')) return;
   if (e.key === 'Tab') {  // keep Tab cycling inside the viewer instead of leaving the page
     const f = [...lb.querySelectorAll('button, a')].filter(b => b.checkVisibility()), i = f.indexOf(document.activeElement);
     if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
@@ -1024,7 +1031,7 @@ function applySite(){
   if (ig && SITE.aboutInstagramUrl) ig.href = SITE.aboutInstagramUrl;
 }
 applySite();
-addEventListener('hashchange', render); render();
+addEventListener('hashchange', () => { foldIfOpen(); render(); }); render();  // a new page: the open glass panel steps aside (the exhibition iframe can't report clicks); a reload keeps it
 </script>
 </body>
 </html>

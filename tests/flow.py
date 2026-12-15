@@ -48,6 +48,9 @@ with sync_playwright() as p:
         def menu():
             if mob:
                 pg.click('.burger')
+            elif pg.evaluate("document.documentElement.dataset.nav === 'fold'"):
+                pg.click('#fold')  # PC: the glass panel starts folded on a first visit
+                pg.wait_for_timeout(350)
 
         def home():
             pg.goto(B + 'index.html')
