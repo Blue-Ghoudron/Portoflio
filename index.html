@@ -284,11 +284,15 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     .grid figcaption{font-size:10px;letter-spacing:0;gap:6px}
   }
   /* home: intro, featured L'Boulevard exhibition strip, and a preview of each section */
-  .intro{display:grid;grid-template-columns:clamp(240px,27vw,360px) minmax(0,1fr);gap:14px clamp(24px,3vw,40px);align-items:start;margin-bottom:clamp(40px,5vw,64px)}
+  /* one block: name on the photo's top edge, info table on its bottom edge, one line across both (--pw = photo width, 3:2) */
+  .intro{--pw:clamp(240px,27vw,360px);position:relative;display:grid;grid-template-columns:var(--pw) minmax(0,1fr);gap:0 clamp(24px,3vw,40px);margin-bottom:clamp(40px,5vw,64px)}
+  .intro::after{content:"";position:absolute;left:0;right:0;top:calc(var(--pw) / 1.5);border-top:1px solid var(--line)}
   .intro img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
-  .intro .mstrip{margin-bottom:0}
-  @media (max-width:1100px){.intro{grid-template-columns:clamp(210px,33vw,300px) minmax(0,1fr)}}
-  @media (max-width:560px){.intro{grid-template-columns:1fr}}
+  .intro>div{height:calc(var(--pw) / 1.5);display:flex;flex-direction:column;justify-content:space-between}
+  .intro h2{line-height:.9}
+  .intro .mstrip{margin:0;border-bottom:0}
+  @media (max-width:1100px){.intro{--pw:clamp(210px,33vw,300px)}}
+  @media (max-width:560px){.intro{grid-template-columns:1fr;gap:18px}.intro::after{content:none}.intro>div{height:auto;gap:14px}.intro .mstrip{border-bottom:1px solid var(--line)}}
   .lbv-feat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:center;padding:20px clamp(18px,2.4vw,28px);margin-bottom:clamp(48px,6vw,84px);background:#251726;color:#eeffe5;border:1px solid rgba(238,255,229,.16);transition:border-color .2s}
   .lbv-feat:hover,.lbv-feat:focus-visible{border-color:#337aff}
   .lbv-feat .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3d81ff}
