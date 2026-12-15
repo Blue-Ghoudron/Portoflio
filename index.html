@@ -641,12 +641,13 @@ view.addEventListener('click', e => {
   for (let i = 0; i < 256; i++) { x.fillStyle = `rgba(128,128,128,${(.04 + Math.random() * .3).toFixed(2)})`; x.fillRect(i % 16, i >> 4, 1, 1); }
   document.documentElement.style.setProperty('--pix', `url(${c.toDataURL()})`); }
 let nextIn = 0;
+const inView = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { inView.unobserve(e.target); reveal(e.target); } }));
 // the pixel blocks are an effect, not only a loader: every photo keeps them at least .6 s, even from the cache, then the next follows .15 s later
 const reveal = i => { const now = performance.now(), calm = reducedMotion(), t = Math.max(now + (calm ? 0 : 600), nextIn); nextIn = t + (calm ? 0 : 150); setTimeout(() => i.classList.add('in'), t - now); };
 const settle = () => { vtSync(); if (!reducedMotion() && !document.querySelector('script[src*="inline-edit"]')) view.querySelectorAll('.scr:not([data-s]), [data-scr]:not([data-s])').forEach(el => { el.dataset.s = 1; scrObs.observe(el); }); view.querySelectorAll('img').forEach(i => {
     const done = () => {
       if (i._in) return; i._in = 1;  // once: settle() runs again as each grid fills, and a photo already shown must not queue again
-      reveal(i);
+      inView.observe(i);  // photos in view first; the others when they scroll in
       const f = i.closest('.grid.lead figure:first-child');
       if (f && i.naturalWidth > i.naturalHeight * 1.1) f.classList.add('wide');
       const jg = i.closest('.grid.jrows');
