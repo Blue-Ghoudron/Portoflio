@@ -240,7 +240,7 @@ function wireHtmlText(el, path) {
   makeEditable(el, 'html', orig, val => {
     const base = el.dataset.skmOrig ?? orig;
     if (val === base) htmlEdits.delete(el);
-    else htmlEdits.set(el, { path, old: escHtml(base), new: escHtml(val) });
+    else htmlEdits.set(el, { path, old: escHtml(base), new: escHtml(val), rawNew: val });
     refreshBar();
   });
 }
@@ -554,13 +554,13 @@ async function saveAll() {
           'X-Skimart-Save': '1',
           'X-Skimart-Token': TOKEN
         },
-        body: JSON.stringify(edit)
+        body: JSON.stringify({ path: edit.path, old: edit.old, new: edit.new })
       });
       if (!res.ok) {
         if (res.status === 409) throw new Error('This text appears more than once — edit it in the file');
         throw new Error(`Failed saving ${edit.path} (${res.status})`);
       }
-      el.dataset.skmOrig = edit.new;
+      el.dataset.skmOrig = edit.rawNew;
     }
 
     siteEdits.clear();
