@@ -308,8 +308,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     :root[data-nav="fold"] .top{align-items:center;gap:8px;margin-bottom:20px}
     :root[data-nav="fold"] .logo{font-size:12px;letter-spacing:.16em}
     :root[data-nav="fold"] :is(.meta,.wh,.tog .n,.ex,.go,span.th){display:none}
-    /* folded, the top line (about, theme) is hidden: about comes back under the sections */
-    :root[data-nav="fold"] .fabout{display:block;padding:14px 0 4px;font:400 11px/1.3 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);transition:color .2s}
+    /* folded, the top line (about, theme) is hidden: about comes back on its own, above the sections */
+    :root[data-nav="fold"] .fabout{display:block;padding:0 0 6px;font:400 11px/1.3 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);transition:color .2s}
     :root[data-nav="fold"] .fabout:is(:hover,[aria-current]){color:var(--ink)}
     /* the strip is labelled by genre (photography, street, music…), not by project */
     :root[data-nav="fold"] .tog{display:flex;justify-content:space-between;align-items:center;padding:14px 0 4px;font:400 11px/1.3 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
@@ -469,9 +469,9 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
       <a href="#about"><span data-site="navAbout">about</span><span class="ar" aria-hidden="true">↘</span></a>
       <button id="theme" type="button"><span data-site="navTheme">theme</span><span class="tv"></span></button>
     </nav>
+    <a class="fabout" href="#about" data-site="navAbout">about</a>
     <h2 class="wh" id="wh" data-site="portfolioHeading">Portfolio</h2>
     <nav id="work" aria-labelledby="wh"></nav>
-    <a class="fabout" href="#about" data-site="navAbout">about</a>
   </div>
 </aside>
 
