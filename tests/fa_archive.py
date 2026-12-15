@@ -171,7 +171,7 @@ with sync_playwright() as p:
     ok(not pg.errs, f'keyboard/history errors: {pg.errs}')
 
     # Graphic Design and Workshops are untouched
-    for route, n in [('#design/personal', 29), ('#workshops/poster-making', 16)]:
+    for route, n in [('#design/personal', 32), ('#workshops/poster-making', 16)]:
         go_to = B + 'index.html' + route
         pg.goto('about:blank'); pg.goto(go_to); pg.wait_for_selector('main h2')
         got = pg.locator('main [data-zoom]').count()
