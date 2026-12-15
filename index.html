@@ -298,6 +298,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .fold:hover{color:var(--ink);border-color:var(--ink)}
   .fold .ch{transform-box:fill-box;transform-origin:center;transition:transform .3s}
   /* the work list's title, quiet so the section names stay the big type */
+  .fabout{display:none}
   .wh{margin:0 0 8px;font:400 10px/1 "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
   /* minimised: a strip of every project's photo with its name in small type underneath */
   @media (min-width:821px){
@@ -307,6 +308,9 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     :root[data-nav="fold"] .top{align-items:center;gap:8px;margin-bottom:20px}
     :root[data-nav="fold"] .logo{font-size:12px;letter-spacing:.16em}
     :root[data-nav="fold"] :is(.meta,.wh,.tog .n,.ex,.go,span.th){display:none}
+    /* folded, the top line (about, theme) is hidden: about comes back under the sections */
+    :root[data-nav="fold"] .fabout{display:block;padding:14px 0 4px;font:400 11px/1.3 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);transition:color .2s}
+    :root[data-nav="fold"] .fabout:is(:hover,[aria-current]){color:var(--ink)}
     /* the strip is labelled by genre (photography, street, music…), not by project */
     :root[data-nav="fold"] .tog{display:flex;justify-content:space-between;align-items:center;padding:14px 0 4px;font:400 11px/1.3 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
     :root[data-nav="fold"] .gsec>.tog{padding:10px 0 4px;font-size:10px;color:var(--mute)}
@@ -459,6 +463,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     </nav>
     <h2 class="wh" id="wh" data-site="portfolioHeading">Portfolio</h2>
     <nav id="work" aria-labelledby="wh"></nav>
+    <a class="fabout" href="#about" data-site="navAbout">about</a>
   </div>
 </aside>
 
@@ -897,7 +902,7 @@ function render(){
   nav.querySelectorAll('.psec.open').forEach(el => setOpen(el, false));
   if (sid === 'about') {
     document.title = `${SITE.aboutHeading} — ${SITE.brand}`;
-    document.querySelector('.meta a[href="#about"]').setAttribute('aria-current', 'page');
+    document.querySelectorAll('aside a[href="#about"]').forEach(a => a.setAttribute('aria-current', 'page'));
     view.innerHTML = `<section class="proj about"><h2 data-site="aboutHeading">${esc(SITE.aboutHeading)}</h2><p class="info" data-site="aboutInfo">${esc(SITE.aboutInfo)}</p>
       <div class="photo" data-zoom tabindex="0" role="button" aria-label="Enlarge photo"><img src="${F('soualem-0002-2')}" alt="Wheat field at dusk in Soualem, a clump of trees on the horizon under a blue sky and a low bank of cloud" fetchpriority="high" decoding="async"></div>
       <p class="big" data-site="aboutBig">${esc(SITE.aboutBig).replace(/\n/g, '<br>')}</p>
