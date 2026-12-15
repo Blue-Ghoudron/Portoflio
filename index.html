@@ -301,7 +301,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .lbv-feat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:center;padding:20px clamp(18px,2.4vw,28px);margin-bottom:clamp(48px,6vw,84px);background:#251726;color:#eeffe5;border:1px solid rgba(238,255,229,.16);transition:border-color .2s}
   .lbv-feat:hover,.lbv-feat:focus-visible{border-color:#337aff}
   .lbv-feat .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3d81ff}
-  .lbv-feat h2{font-weight:400;font-size:clamp(26px,2.8vw,38px);line-height:1.05;letter-spacing:-.01em;margin:6px 0}
+  .lbv-feat h4{font-weight:400;font-size:clamp(26px,2.8vw,38px);line-height:1.05;letter-spacing:-.01em;margin:6px 0}
   .lbv-feat .meta-line{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:rgba(238,255,229,.7)}
   .lbv-feat .cta{display:inline-block;margin-top:14px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#eeffe5;border-bottom:1px solid #337aff;padding-bottom:3px}
   .lbv-feat .prints{display:flex;align-items:flex-end;gap:10px}
@@ -310,6 +310,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .sel{margin-top:clamp(72px,10vw,140px);padding-top:28px;border-top:1px solid var(--line)}
   .home .sel:first-of-type{margin-top:0;padding-top:0;border-top:0}
   .sel-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:28px}
+  .sel .grp{margin:clamp(40px,5vw,64px) 0 16px;font:400 clamp(18px,1.6vw,22px)/1.1 Archivo,system-ui,sans-serif;text-transform:uppercase;color:var(--mute)}  /* same look as the side panel's groups */
+  .sel .grp:first-of-type{margin-top:0}
+  .sel .grp .n{color:var(--dim);font:400 11px/1 "IBM Plex Mono",monospace;letter-spacing:.05em;margin-left:8px;vertical-align:super}
+  .sel .lbv-feat{margin:24px 0 0}
   .sel h2{font-weight:400;font-size:clamp(30px,3.4vw,48px);line-height:1;letter-spacing:-.02em;margin:0}
   .sel .all{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:4px;transition:color .2s,border-color .2s}
   .sel h2 a{transition:color .2s}
@@ -640,8 +644,11 @@ const fill = (g, list, max) => {
   if (max === Infinity && list.length >= 15 && !g.parentElement.querySelector('.totop')) g.insertAdjacentHTML('afterend', toTop(list.length));
   settle();
 };
-const preview = (g, sid, max = Infinity) => sid === 'photography'
-  ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, picks(d), max)).catch(() => {})  // isConnected: still on that page
+const photoRows = sec => [...new Set(sec.projects.map(p => p.group).filter(Boolean))].map(g => { const ps = sec.projects.filter(p => p.group === g);
+  return `<h3 class="grp">${esc(g)}<span class="n mono">${ps.length}</span></h3><div class="grid pre jrows" data-group="${esc(g)}"></div>${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
+const grpOf = href => (WORK[0].projects.find(p => p.id === href.split('/')[1]) || {}).group;
+const preview = (g, sid, max = Infinity, grp) => sid === 'photography'
+  ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, picks(d).filter(p => !grp || grpOf(p.href) === grp), max)).catch(() => {})  // isConnected: still on that page
   : fill(g, sectionList(WORK.find(x => x.id === sid)), max);
 // scroll-spy: home (.sel) unfolds the section in view; series pages (.cat[id]) highlight the active tab and keep it visible in the desktop sidebar
 let spyAt = null, spyTab = null, sideScrollTimer = 0;
@@ -811,9 +818,8 @@ function render(){
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), SITE.indexTitle, SITE.indexSub, 'indexTitle', 'indexSub');
     view.innerHTML = `<section class="home"><h1 class="vh">${esc(SITE.brand)} · ${esc(SITE.tagline)}</h1>
       <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName">${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="#about" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
-      <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h2 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h2><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>
-      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div><div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div></section>`).join('')}${allIdx}</section>`;
-    view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
+      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div>${x.id === 'photography' ? photoRows(x) : `<div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div>`}</section>`).join('')}${allIdx}</section>`;
+    view.querySelectorAll('.sel .grid').forEach(g => preview(g, g.closest('.sel').dataset.for, 6, g.dataset.group));
     if (sid) openSec(sid);
     setMenu(false);
   } else {
