@@ -189,7 +189,10 @@ export function deleteProject(html, sid, proj){
 }
 
 export const readSite = html => JSON.parse((html.match(/^const SITE = (\{.*\});$/m) || [, '{}'])[1]);
-export const editSite = (html, site) => html.replace(/^const SITE = \{.*\};$/m, 'const SITE = ' + JSON.stringify(site) + ';');
+export const editSite = (html, site) => html.replace(
+  /^const SITE = \{.*\};$/m,
+  () => 'const SITE = ' + JSON.stringify(site).replace(/</g, '\\u003c') + ';'
+);
 
 export function renameSection(html, sid, name){
   const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`  {id:'${sid}',`));

@@ -229,13 +229,17 @@ function wireSidebarWork() {
   });
 }
 
+function escHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function wireHtmlText(el, path) {
   if (el.children.length > 0) return;
   const orig = el.textContent;
   if (!orig || !orig.trim()) return;
   makeEditable(el, 'html', orig, val => {
     if (val === orig) htmlEdits.delete(el);
-    else htmlEdits.set(el, { path, old: orig, new: val });
+    else htmlEdits.set(el, { path, old: escHtml(orig), new: escHtml(val) });
     refreshBar();
   });
 }
@@ -466,7 +470,7 @@ function scan() {
 async function preloadData() {
   try {
     const [idxRes, lblRes] = await Promise.all([
-      fetch('/index.html', { cache: 'no-store' }),
+      fetch('/index.html', { cache: 'no-store', headers: { 'X-Skimart-Raw': '1' } }),
       fetch('/assets/home/labels.js', { cache: 'no-store' })
     ]);
     if (idxRes.ok) {
@@ -487,7 +491,7 @@ async function saveAll() {
   try {
     const needsIndex = siteEdits.size > 0 || sectionRenames.size > 0 || groupRenames.size > 0 || catRenames.size > 0 || workEdits.size > 0 || labelEdits.size > 0;
     if (needsIndex) {
-      const idxRes = await fetch('/index.html', { cache: 'no-store' });
+      const idxRes = await fetch('/index.html', { cache: 'no-store', headers: { 'X-Skimart-Raw': '1' } });
       if (!idxRes.ok) throw new Error('Could not read index.html');
       let html = await idxRes.text();
 
@@ -551,7 +555,10 @@ async function saveAll() {
         },
         body: JSON.stringify(edit)
       });
-      if (!res.ok) throw new Error(`Failed saving ${edit.path} (${res.status})`);
+      if (!res.ok) {
+        if (res.status === 409) throw new Error('This text appears more than once — edit it in the file');
+        throw new Error(`Failed saving ${edit.path} (${res.status})`);
+      }
       el.dataset.skmOrig = edit.new;
     }
 

@@ -54,10 +54,10 @@ try:
         except OSError:
             time.sleep(0.1)
 
-    plain = urllib.request.urlopen(B + 'index.html').read().decode('utf-8')
+    plain = urllib.request.urlopen(urllib.request.Request(B + 'index.html', headers={'Accept': 'text/html'})).read().decode('utf-8')
     ok('inline-edit.js' not in plain, 'normal mode does not inject inline-edit.js')
 
-    injected = urllib.request.urlopen(B + 'index.html?edit=1').read().decode('utf-8')
+    injected = urllib.request.urlopen(urllib.request.Request(B + 'index.html?edit=1', headers={'Accept': 'text/html'})).read().decode('utf-8')
     ok('inline-edit.js' in injected and 'skm-edit-token' in injected, '?edit=1 injects inline-edit.js and token')
     token_m = re.search(r'<meta name="skm-edit-token" content="([a-f0-9]+)">', injected)
     token = token_m.group(1) if token_m else ''
@@ -136,10 +136,82 @@ try:
     ok(f"hid:['{first_img}']" in final_html or f'hid:["{first_img}"]' in final_html, 'hidden photo moved to hid in WORK')
     ok(os.path.exists(os.path.join(tmp, f'assets/home/{first_img}.jpg')), 'hidden photo file kept on disk')
     ok(f'"{first_img}": "Canon 70D · Inline Test"' in final_labels, 'caption saved to labels.js')
+    ok('inline-edit.js' not in final_html and 'skm-edit-token' not in final_html, 'no editor tags leaked into disk index.html (?edit=1)')
 finally:
     srv.terminate()
     srv.wait()
     shutil.rmtree(tmp)
+
+# Dedicated --edit mode test (port 8099): verify fetch() never gets injected HTML and saves never leak editor tags
+tmp_edit = tempfile.mkdtemp(prefix='skimart-editmode-')
+for d in ['assets/home', 'assets/archive', 'data', 'tools']:
+    shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp_edit, d))
+shutil.copy(os.path.join(ROOT, 'index.html'), tmp_edit)
+EDIT_PORT = 8099
+EB = f'http://localhost:{EDIT_PORT}/'
+srv_edit = subprocess.Popen(
+    [sys.executable, '-I', os.path.join(ROOT, 'scripts/serve.py'), '--edit', str(EDIT_PORT)],
+    env={**os.environ, 'SKIMART_ROOT': tmp_edit},
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
+try:
+    for _ in range(50):
+        try:
+            urllib.request.urlopen(EB + '__can-save')
+            break
+        except OSError:
+            time.sleep(0.1)
+
+    nav_html = urllib.request.urlopen(urllib.request.Request(EB + 'index.html', headers={'Accept': 'text/html'})).read().decode('utf-8')
+    ok('inline-edit.js' in nav_html and 'skm-edit-token' in nav_html, '--edit injects on browser navigation')
+
+    raw_fetch = urllib.request.urlopen(urllib.request.Request(EB + 'index.html', headers={'Accept': '*/*'})).read().decode('utf-8')
+    ok('inline-edit.js' not in raw_fetch and 'skm-edit-token' not in raw_fetch, '--edit skips injection on non-navigation fetch')
+
+    raw_hdr = urllib.request.urlopen(urllib.request.Request(EB + 'index.html', headers={'Accept': 'text/html', 'X-Skimart-Raw': '1'})).read().decode('utf-8')
+    ok('inline-edit.js' not in raw_hdr, '--edit skips injection when X-Skimart-Raw is 1')
+
+    leak_req = urllib.request.Request(
+        EB + 'index.html',
+        data=b'<meta name="skm-edit-token" content="abc">',
+        method='PUT',
+        headers={'X-Skimart-Save': '1', 'Origin': EB.rstrip('/')},
+    )
+    try:
+        leak_code = urllib.request.urlopen(leak_req).status
+    except urllib.error.HTTPError as e:
+        leak_code = e.code
+    ok(leak_code == 400, f'PUT containing skm-edit-token refused with 400 (got {leak_code})')
+
+    with sync_playwright() as p:
+        pg = p.chromium.launch().new_page(viewport={'width': 1440, 'height': 900})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(EB)
+        pg.wait_for_selector('[data-site="tagline"][data-skm-editable]')
+        pg.locator('[data-site="tagline"]').fill('Test & <safe> $&')
+        pg.locator('#skm-save').click()
+        pg.wait_for_function("document.getElementById('skm-status').textContent === 'Saved ✓'")
+
+        pg.goto(EB + 'tools/pages.html')
+        pg.wait_for_selector('#sitebtn')
+        pg.click('#sitebtn')
+        pg.wait_for_selector('#siteform [data-site-key="tagline"]')
+        ok(pg.input_value('#siteform [data-site-key="tagline"]') == 'Test & <safe> $&', '--edit tricky tagline synced to Full Editor')
+        pg.fill('#siteform [data-site-key="tagline"]', 'Clean </script> $&')
+        pg.click('#save')
+        pg.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg.text_content('#errors') == '', '--edit Full Editor save error: ' + pg.text_content('#errors'))
+        ok(not errs, f'--edit page errors: {errs}')
+
+    disk_edit_html = open(os.path.join(tmp_edit, 'index.html'), encoding='utf-8').read()
+    ok('inline-edit.js' not in disk_edit_html and 'skm-edit-token' not in disk_edit_html, 'no editor tags leaked into disk index.html (--edit)')
+    ok('Clean \\u003c/script> $&' in disk_edit_html, 'safe escaping saved to disk under --edit')
+finally:
+    srv_edit.terminate()
+    srv_edit.wait()
+    shutil.rmtree(tmp_edit)
 
 print('FAILS:', FAILS or 'none')
 sys.exit(1 if FAILS else 0)

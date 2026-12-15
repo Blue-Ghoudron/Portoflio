@@ -40,8 +40,8 @@ function doUndo(){
 }
 
 async function load(){
-  const get = f => fetch('../' + f, {cache: 'no-store'}).then(r => r.text()), keep = $('#page').value;
-  const [html, lab, ph] = await Promise.all([get('index.html'), get('assets/home/labels.js'), get('data/photos.json')]);
+  const get = (f, raw = false) => fetch('../' + f, {cache: 'no-store', headers: raw ? {'X-Skimart-Raw': '1'} : {}}).then(r => r.text()), keep = $('#page').value;
+  const [html, lab, ph] = await Promise.all([get('index.html', true), get('assets/home/labels.js'), get('data/photos.json')]);
   WORK = readWork(html); labels = readLabels(lab); photos = JSON.parse(ph); const sel = readSelected(html); picked = Object.fromEntries(WORK.map(s => [s.id, selection(WORK, sel, photos, s.id)]));
   site = readSite(html); siteDirty = false;
   edits = new Map(); added = {}; crops = {}; labelEdits = {}; deletedPages = []; dirty = false; undoStack = []; syncBar();
@@ -468,7 +468,7 @@ const fail = msg => { $('#errors').textContent = msg; $('#status').textContent =
 async function store(){
   if ((await fetch('/__can-save', {cache: 'no-store'}).catch(() => ({}))).status === 204) {
     const send = (p, method, body) => fetch('/' + p, {method, body, headers: {'X-Skimart-Save': '1'}}).then(r => { if (!r.ok) throw new Error(`${p}: ${r.status} ${r.statusText}`); });
-    return {file: p => fetch('/' + p, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.blob(); }),
+    return {file: p => fetch('/' + p, {cache: 'no-store', headers: {'X-Skimart-Raw': '1'}}).then(r => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.blob(); }),
       write: (p, data) => send(p, 'PUT', data), remove: p => send(p, 'DELETE').catch(() => {})};
   }
   if (!window.showDirectoryPicker) throw new Error('start the site with python3 scripts/serve.py to save (or use Chrome/Edge)');

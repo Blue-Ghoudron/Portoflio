@@ -216,6 +216,12 @@ test('SITE round-trip and section / group / category renames', () => {
   assert.equal(readSite(withSite).tagline, 'Street & Music Photographer');
   assert.deepEqual(readWork(withSite), readWork(html));
 
+  const tricky = {...s, tagline: 'A $& $1 </script> B'};
+  const withTricky = editSite(html, tricky);
+  assert.equal(withTricky.match(/^const SITE = /gm).length, 1);
+  assert.equal(withTricky.includes('</script> B'), false);
+  assert.equal(readSite(withTricky).tagline, 'A $& $1 </script> B');
+
   const secRenamed = renameSection(html, 'photography', 'Photos');
   assert.equal(readWork(secRenamed)[0].name, 'Photos');
 

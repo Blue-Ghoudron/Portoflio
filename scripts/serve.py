@@ -46,7 +46,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_response(204); self.end_headers(); return
         qs = urllib.parse.parse_qs(parsed.query)
         wants_edit = EDIT_MODE or '1' in qs.get('edit', [])
-        if wants_edit and not parsed.path.startswith('/tools/'):
+        is_nav = 'text/html' in self.headers.get('Accept', '') and self.headers.get('X-Skimart-Raw') != '1' and '1' not in qs.get('raw', [])
+        if wants_edit and is_nav and not parsed.path.startswith('/tools/'):
             fs_path = self.translate_path(self.path)
             if os.path.isdir(fs_path):
                 fs_path = os.path.join(fs_path, 'index.html')
@@ -87,6 +88,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         p = self.target()
         if not p: return
         data = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+        if p.endswith('.html') and (b'skm-edit-token' in data or b'tools/inline-edit.js' in data):
+            self.send_error(400, 'refused: edit overlay leaked into HTML'); return
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p + '.part', 'wb') as f: f.write(data)
         os.replace(p + '.part', p)  # a reader never sees half a file
