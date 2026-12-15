@@ -225,6 +225,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   /* wall label under each photo, like the L'Boulevard prints: number, then file and camera line */
   .grid figcaption{position:relative;background:var(--bg);display:flex;gap:10px;padding:8px 0 2px;border-top:1px solid var(--line);font:400 11px/1.5 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--dim);font-variant-numeric:tabular-nums}
   .grid figcaption .no{color:var(--mute);flex:none}  /* the number never wraps ("0" over "5") on narrow photos */
+  /* camera settings off (SIMO 15.12.2026, trying it): delete this line to bring them back; the archive keeps its page · date line */
+  .grid:not(.fa-grid) figcaption .cam,#lb-ex,#lb-c{display:none}
   .grid figure:has(figcaption){background:none}
   .tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:-14px 0 24px}.tools .hint{margin:0}
   .vt{display:inline-flex;border:1px solid var(--line)}.vt button{padding:6px 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:color .2s,background-color .2s}
