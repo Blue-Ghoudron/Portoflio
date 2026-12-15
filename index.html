@@ -165,8 +165,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .cat+.grid,.cat-head+.grid{margin-top:22px}
   .poster img{object-fit:contain;background:var(--card)}
   /* wall label under each photo, like the L'Boulevard prints: number, then file and camera line */
-  .grid figcaption,.intro figcaption{position:relative;background:var(--bg);display:flex;gap:10px;padding:8px 0 2px;border-top:1px solid var(--line);font:400 11px/1.5 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--dim);font-variant-numeric:tabular-nums}
-  .grid figcaption .no,.intro figcaption .no{color:var(--mute)}
+  .grid figcaption{position:relative;background:var(--bg);display:flex;gap:10px;padding:8px 0 2px;border-top:1px solid var(--line);font:400 11px/1.5 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--dim);font-variant-numeric:tabular-nums}
+  .grid figcaption .no{color:var(--mute)}
   .grid figure:has(figcaption){background:none}
   .tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:-14px 0 24px}.tools .hint{margin:0}
   .vt{display:inline-flex;border:1px solid var(--line)}.vt button{padding:6px 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:color .2s,background-color .2s}
@@ -288,7 +288,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .intro{--pw:clamp(240px,28vw,520px);position:relative;display:grid;grid-template-columns:var(--pw) minmax(0,1fr);gap:0 clamp(24px,3vw,40px);margin-bottom:clamp(40px,5vw,64px)}
   .intro::after{content:"";position:absolute;left:0;right:0;top:calc(var(--pw) / 1.5);border-top:1px solid var(--line)}
   .intro img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
-  .intro figcaption .no{display:none}  /* one photo, no series number */
   .intro>div{height:calc(var(--pw) / 1.5);display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
   .intro h2{font-size:clamp(34px,4.4vw,72px);line-height:.92;letter-spacing:-.02em;text-wrap:balance}  /* always above .sel h2 (3.4vw) */
   .intro .mstrip{margin:0;border-bottom:0}
@@ -805,7 +804,7 @@ function render(){
     document.title = 'SKIMART — Photographer / Visual Artist';
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), 'Index', 'Photography · Design · Workshops');
     view.innerHTML = `<section class="home"><h1 class="vh">SKIMART · Photographer / Visual Artist</h1>
-      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async">${cap(0, 'IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250')}</figure><div><h2>Mohamed Ghoujlami</h2>${metaStrip([['Role', 'Photographer / Visual Artist'], ['Based', 'Casablanca, Morocco']])}</div></div>
+      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><div><h2>Mohamed Ghoujlami</h2>${metaStrip([['Role', 'Photographer / Visual Artist'], ['Based', 'Casablanca, Morocco']])}</div></div>
       <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono">Exhibition · 3 rooms</span><h2>L'Boulevard</h2><p class="meta-line mono">Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes</p><span class="cta mono">enter exhibition →</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>
       ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div><div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div></section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
