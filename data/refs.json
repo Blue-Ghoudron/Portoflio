@@ -17,12 +17,17 @@
   },
   {
    "id": "seamens-club",
-   "label": "Seamens Club",
+   "label": "Seamen's Club",
    "cityId": "casablanca"
   },
   {
    "id": "american-arts-center",
    "label": "American Arts Center",
+   "cityId": "casablanca"
+  },
+  {
+   "id": "lapero-marrokii",
+   "label": "L'apéro Marrokii",
    "cityId": "casablanca"
   }
  ],
@@ -96,7 +101,20 @@
   {
    "id": "suicide-machine",
    "label": "Suicide Machine"
+  },
+  {
+   "id": "mehdi-qamoum",
+   "label": "Mehdi Qamoum"
+  },
+  {
+   "id": "majid-bekkas",
+   "label": "Majid Bekkas"
   }
  ],
- "clients": []
+ "clients": [
+  {
+   "id": "cocktail-station",
+   "label": "Cocktail Station"
+  }
+ ]
 }
