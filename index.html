@@ -165,8 +165,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .cat+.grid,.cat-head+.grid{margin-top:22px}
   .poster img{object-fit:contain;background:var(--card)}
   /* wall label under each photo, like the L'Boulevard prints: number, then file and camera line */
-  .grid figcaption{position:relative;background:var(--bg);display:flex;gap:10px;padding:8px 0 2px;border-top:1px solid var(--line);font:400 11px/1.5 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--dim);font-variant-numeric:tabular-nums}
-  .grid figcaption .no{color:var(--mute)}
+  .grid figcaption,.intro figcaption{position:relative;background:var(--bg);display:flex;gap:10px;padding:8px 0 2px;border-top:1px solid var(--line);font:400 11px/1.5 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--dim);font-variant-numeric:tabular-nums}
+  .grid figcaption .no,.intro figcaption .no{color:var(--mute)}
   .grid figure:has(figcaption){background:none}
   .tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:-14px 0 24px}.tools .hint{margin:0}
   .vt{display:inline-flex;border:1px solid var(--line)}.vt button{padding:6px 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:color .2s,background-color .2s}
@@ -289,8 +289,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .intro .name{font-weight:300;font-size:clamp(36px,4.2vw,60px);line-height:1.08;letter-spacing:-.01em}
   .intro .roles{font-size:clamp(17px,1.5vw,21px);line-height:1.3;padding-top:4px}
   .intro .roles small{display:block;margin-top:6px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
-  @media (max-width:1100px){.intro{grid-template-columns:clamp(210px,33vw,300px) minmax(0,1fr)}.intro img{grid-row:span 2}.intro .roles{grid-column:2}}
-  @media (max-width:560px){.intro{grid-template-columns:168px minmax(0,1fr);gap:14px 18px}.intro img{grid-row:auto}.intro .roles{grid-column:1/-1}}
+  @media (max-width:1100px){.intro{grid-template-columns:clamp(210px,33vw,300px) minmax(0,1fr)}.intro figure{grid-row:span 2}.intro .roles{grid-column:2}}
+  @media (max-width:560px){.intro{grid-template-columns:168px minmax(0,1fr);gap:14px 18px}.intro figure{grid-row:auto}.intro .roles{grid-column:1/-1}}
   .lbv-feat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:center;padding:20px clamp(18px,2.4vw,28px);margin-bottom:clamp(48px,6vw,84px);background:#251726;color:#eeffe5;border:1px solid rgba(238,255,229,.16);transition:border-color .2s}
   .lbv-feat:hover,.lbv-feat:focus-visible{border-color:#337aff}
   .lbv-feat .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3d81ff}
@@ -802,7 +802,7 @@ function render(){
     document.title = 'SKIMART — Photographer / Visual Artist';
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), 'Index', 'Photography · Design · Workshops');
     view.innerHTML = `<section class="home"><h1 class="vh">SKIMART · Photographer / Visual Artist</h1>
-      <div class="intro"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"><p class="name">Mohamed<br>Ghoujlami</p><p class="roles">Photographer, graphic&nbsp;designer<small>Casablanca, Morocco</small></p></div>
+      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge photo of Mohamed Ghoujlami"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async">${cap(0, 'IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250')}</figure><p class="name">Mohamed<br>Ghoujlami</p><p class="roles">Photographer, graphic&nbsp;designer<small>Casablanca, Morocco</small></p></div>
       <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono">Exhibition · 3 rooms</span><h2>L'Boulevard</h2><p class="meta-line mono">Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes</p><span class="cta mono">enter exhibition →</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>
       ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div><div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div></section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
@@ -897,7 +897,8 @@ const place = () => { document.getElementById('lb-t').style.marginLeft = Math.ma
   const m = set[at]?.parentElement.hasAttribute('data-mat') && lbi.naturalWidth ? 44 * lbi.offsetWidth / lbi.naturalWidth : 0, o = 10 - m;
   Object.assign(document.getElementById('lb-vf').style, {left: lbi.offsetLeft - o + 'px', top: lbi.offsetTop - o + 'px', width: lbi.offsetWidth + 2 * o + 'px', height: lbi.offsetHeight + 2 * o + 'px'}); };
 lbi.addEventListener('load', place); addEventListener('resize', () => lb.classList.contains('on') && place());
-const openLb = fig => { const box = fig.closest('section') || view; last = fig; set = [...box.querySelectorAll('[data-zoom] img')];
+// the home intro photo is a set of its own
+const openLb = fig => { const box = fig.closest('.intro, section') || view; last = fig; set = [...box.querySelectorAll('[data-zoom] img')];
   title = (box.querySelector('h2') || view.querySelector('h2') || {}).textContent || 'SKIMART';
   document.getElementById('side').inert = view.inert = true;
   lb.classList.add('on'); document.body.style.overflow = 'hidden'; show(set.indexOf(fig.querySelector('img'))); place(); document.getElementById('lb-x').focus(); };
