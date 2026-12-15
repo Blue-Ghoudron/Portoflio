@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://blue-ghoudron.github.io/Portoflio/assets/boulevard/Movement/images/mov-25-9206.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script>/* saved choice, else the system setting; in <head> so the page paints in the right theme */
-try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||localStorage.getItem('lbv-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.nav=localStorage.getItem('skm-nav')||'';document.documentElement.dataset.view=localStorage.getItem('skm-view')||''}catch(e){}</script>
+try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||localStorage.getItem('lbv-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.nav=localStorage.getItem('skm-nav')??'fold';document.documentElement.dataset.view=localStorage.getItem('skm-view')||''}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/archive/archive.css">
@@ -88,7 +88,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .psec.open>.tlist>div{visibility:visible}
   .sec:not(.open) .tlist>div,.gsec:not(.open) .tlist>div{visibility:hidden}
 
-  main{margin-left:400px;transition:margin-left .3s;padding:40px clamp(20px,4vw,64px) 80px;min-height:100vh}
+  main{margin-left:144px;padding:40px clamp(20px,4vw,64px) 80px;min-height:100vh}
 
   .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}  /* for screen readers only */
 
@@ -188,7 +188,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   body{transition:background-color .4s,color .4s}
   body.lbv-on{--bg:#251726;--ink:#eeffe5;--mute:rgba(238,255,229,.66);--dim:rgba(238,255,229,.55);--line:rgba(238,255,229,.16);--acc:#3d81ff}
   body.lbv-on[data-lbv="light"]{--bg:#eeffe5;--ink:#251726;--mute:rgba(37,23,38,.68);--dim:rgba(37,23,38,.62);--line:rgba(37,23,38,.18);--acc:#1f5fd6}
-  body.lbv-on aside{background:var(--bg)}
   body.lbv-on .glink[aria-current]{color:var(--acc)}
   body.lbv-on .ex{border-color:var(--acc);color:var(--acc)}
   :root[data-theme="light"] body:not(.lbv-on) .ex{border-color:#1f5fd6;color:#1f5fd6}  /* #3d81ff is 3.2:1 on the light page */
@@ -242,6 +241,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .wh{margin:0 0 8px;font:400 10px/1 "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
   /* minimised: a strip of every project's photo with its name in small type underneath */
   @media (min-width:821px){
+    /* the open panel floats over the page as frosted glass: the photos behind blur instead of moving */
+    aside{z-index:6;background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1)}
     :root[data-nav="fold"] aside{width:144px;padding:28px 14px 32px}
     :root[data-nav="fold"] .top{flex-direction:column;align-items:center;gap:12px;margin-bottom:20px}
     :root[data-nav="fold"] .logo{font-size:12px;letter-spacing:.16em}
@@ -258,7 +259,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     :root[data-nav="fold"] .list a .nm{order:3;font-size:10px;line-height:1.25}
     :root[data-nav="fold"] .list .tabs a.tab::before{left:-8px}
     :root[data-nav="fold"] .fold .ch{transform:scaleX(-1)}
-    :root[data-nav="fold"] main{margin-left:144px}
   }
 
   @media (max-width:820px){
@@ -506,6 +506,8 @@ nav.addEventListener('click', e => {
 });
 const fold = document.getElementById('fold');
 const foldLabel = () => { const f = root.dataset.nav === 'fold'; fold.setAttribute('aria-expanded', !f); fold.setAttribute('aria-label', f ? 'Open menu' : 'Collapse menu'); };
+view.addEventListener('click', e => { if (root.dataset.nav === 'fold' || !matchMedia('(min-width: 821px)').matches) return;
+  e.preventDefault(); e.stopPropagation(); fold.click(); }, true);
 fold.onclick = () => { root.dataset.nav = root.dataset.nav === 'fold' ? '' : 'fold'; try { localStorage.setItem('skm-nav', root.dataset.nav); } catch (e) {} foldLabel(); };
 const burger = document.querySelector('.burger');
 const setMenu = open => { document.getElementById('side').classList.toggle('menu', open); burger.setAttribute('aria-expanded', open); burger.textContent = open ? 'CLOSE' : 'MENU'; };
