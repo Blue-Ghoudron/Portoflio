@@ -148,6 +148,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   :root:not([data-view="list"]) .grid:not(.poster) figure:not([style*="--p"]):not(:has(img.in)){background:var(--pix) 0 0/192px auto;image-rendering:pixelated}
   .grid img{image-rendering:auto}
   :root:not([data-view="list"]) .grid:not(.poster) figure[style*="--p"]{background:var(--p) 0 0/100% 100%;image-rendering:pixelated}  /* the photo's own colours (scripts/pix.py), still */
+  .grid figure[style*="--p"]:has(img.in){animation:nopix 0s .6s forwards}  /* once the photo has faded in (.5 s), drop its placeholder: it bled through the soft edges as a coloured frame */
+  @keyframes nopix{to{background:transparent}}
   :root:not([data-view="list"]) .grid:not(.poster) img:not(.in){aspect-ratio:auto 3/2}  /* a frame for the blocks before the photo's own shape is known */
   @media (prefers-reduced-motion:no-preference){:root:not([data-view="list"]) .grid:not(.poster) figure:not([style*="--p"]):not(:has(img.in)){animation:pix .8s steps(4) 12}}
   @keyframes pix{to{background-position:48px 48px}}
