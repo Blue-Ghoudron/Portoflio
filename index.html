@@ -616,13 +616,15 @@ const scramble = el => {
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#_', t0 = performance.now(), dur = 900;
   let sr = null;
   const link = el.matches('a, button'), name = el.innerText;  // a link must stay named and never be aria-hidden
+  const host = getComputedStyle(el).display === 'inline' ? el.parentElement : el, clip = host.style.overflow;
+  host.style.overflow = 'clip';  // wide random letters must never push the page sideways (phone)
   if (link) el.setAttribute('aria-label', name);
   else if (!el.closest('[aria-hidden]')) { sr = document.createElement('span'); sr.className = 'vh'; sr.textContent = name; el.setAttribute('aria-hidden', 'true'); el.after(sr); }
   const step = now => { const k = Math.min(1, (now - t0) / dur);
     nodes.forEach((n, i) => { const end = ends[i], done = Math.floor(k * end.length);
-      n.data = end.slice(0, done) + [...end.slice(done)].map(c => c === ' ' ? ' ' : abc[Math.random() * abc.length | 0]).join(''); });
+      n.data = end.slice(0, done) + [...end.slice(done)].map(c => { if (c === ' ') return ' '; const r = abc[Math.random() * abc.length | 0]; return c === c.toLowerCase() ? r.toLowerCase() : r; }).join(''); });
     if (k < 1) return requestAnimationFrame(step);
-    nodes.forEach((n, i) => n.data = ends[i]); if (link) el.removeAttribute('aria-label'); if (sr) { sr.remove(); el.removeAttribute('aria-hidden'); } };
+    nodes.forEach((n, i) => n.data = ends[i]); host.style.overflow = clip; if (link) el.removeAttribute('aria-label'); if (sr) { sr.remove(); el.removeAttribute('aria-hidden'); } };
   requestAnimationFrame(step);
 };
 const jPending = new Set();

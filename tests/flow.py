@@ -55,6 +55,9 @@ with sync_playwright() as p:
         def home():
             pg.goto(B + 'index.html')
             pg.wait_for_selector('.home .sel [data-zoom]')
+            if not mob and pg.evaluate("document.documentElement.dataset.nav !== 'fold'"):
+                pg.click('#fold')  # PC: an open glass panel is remembered, and a click on the page would only close it
+                pg.wait_for_timeout(350)
 
         home()
         pg.screenshot(path=f'{OUT}/home_{vn}.png')
@@ -110,7 +113,7 @@ with sync_playwright() as p:
                 pg.frame_locator('.lbv iframe').locator('main.wrap').wait_for()
                 ok(pg.url.endswith(hr), f'{vn} {hr}')
                 continue
-            pg.wait_for_selector('main h2')
+            pg.wait_for_selector('main .proj h2')  # the new page, not the home page's own h2s (the glass panel folds on that page change)
             ok(pg.url.endswith(hr), f'{vn} menu {hr} -> {pg.url}')
             n = pg.locator('main [data-zoom]').count()
             pg.locator('main [data-zoom]').first.click()
