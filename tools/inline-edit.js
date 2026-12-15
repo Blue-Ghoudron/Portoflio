@@ -5,7 +5,7 @@ import {
 
 const TOKEN = document.querySelector('meta[name="skm-edit-token"]')?.content || '';
 const IN_FRAME = window.self !== window.top;
-const MULTILINE_SITE = new Set(['homeName', 'aboutBig', 'homeBio', 'aboutBio']);
+const MULTILINE_SITE = new Set(['homeName', 'aboutBig', 'homeBio', 'aboutBio', 'aboutSelectedText']);
 
 let editOn = true;
 let workCache = null;

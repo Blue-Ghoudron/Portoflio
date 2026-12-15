@@ -150,6 +150,10 @@ const SITE_GROUPS = [
     ['aboutBio', 'Bio paragraph', true],
     ['aboutPhotoLabel', 'Photography label'], ['aboutPhotoText', 'Photography text'],
     ['aboutDesignLabel', 'Design label'], ['aboutDesignText', 'Design text'],
+    ['aboutAvailLabel', 'Availability label'], ['aboutAvailText', 'Availability text'],
+    ['aboutInqLabel', 'Bookings label'], ['aboutInqText', 'Bookings text'],
+    ['aboutPrintsLabel', 'Prints & PDF label'], ['aboutPrintsText', 'Prints & PDF text'],
+    ['aboutSelectedLabel', 'Selected label'], ['aboutSelectedText', 'Selected credits (multi-line)', true],
     ['aboutContactLabel', 'Contact label'], ['aboutEmail', 'Email address'],
     ['aboutInstagramLabel', 'Instagram label'], ['aboutInstagramUrl', 'Instagram URL']
   ]]

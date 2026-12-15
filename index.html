@@ -6,11 +6,68 @@
 <title>SKIMART — Photographer / Visual Artist</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='500' fill='%23efece6'%3ES%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Mohamed Ghoujlami (SKIMART) — Photographer and visual artist in Casablanca, Morocco. Live music, street photography, portraits, L'Boulevard exhibition, and poster design.">
+<meta property="og:site_name" content="SKIMART">
 <meta property="og:title" content="SKIMART — Mohamed Ghoujlami">
 <meta property="og:description" content="Photographer and visual artist in Casablanca — live music, street photography, portraits, and poster design.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://blue-ghoudron.github.io/Portoflio/assets/boulevard/Movement/images/mov-25-9206.jpg">
+<meta property="og:url" content="https://blue-ghoudron.github.io/Portoflio/">
+<meta property="og:image" content="https://blue-ghoudron.github.io/Portoflio/assets/og-home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Live metal concert crowd at L'Boulevard Festival in Casablanca — photograph by Mohamed Ghoujlami (SKIMART)">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SKIMART — Mohamed Ghoujlami">
+<meta name="twitter:description" content="Photographer and visual artist in Casablanca — live music, street photography, portraits, and poster design.">
+<meta name="twitter:image" content="https://blue-ghoudron.github.io/Portoflio/assets/og-home.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://blue-ghoudron.github.io/Portoflio/#website",
+      "url": "https://blue-ghoudron.github.io/Portoflio/",
+      "name": "SKIMART — Mohamed Ghoujlami",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "Person",
+      "@id": "https://blue-ghoudron.github.io/Portoflio/#person",
+      "name": "Mohamed Ghoujlami",
+      "alternateName": "SKIMART",
+      "url": "https://blue-ghoudron.github.io/Portoflio/",
+      "jobTitle": "Photographer / Visual Artist",
+      "homeLocation": {
+        "@type": "Place",
+        "name": "Casablanca, Morocco"
+      },
+      "knowsAbout": [
+        "Live Music Photography",
+        "Concert Photography",
+        "Street Photography",
+        "Portrait Photography",
+        "Graphic Design",
+        "Poster Design"
+      ],
+      "sameAs": [
+        "https://www.instagram.com/_skimart_/"
+      ]
+    },
+    {
+      "@type": "ImageGallery",
+      "@id": "https://blue-ghoudron.github.io/Portoflio/assets/boulevard/#gallery",
+      "url": "https://blue-ghoudron.github.io/Portoflio/assets/boulevard/",
+      "name": "L'Boulevard — Metal Day 2025–2026",
+      "description": "Three-room photo exhibition from L'Boulevard Metal Day in Casablanca, Morocco.",
+      "creator": { "@id": "https://blue-ghoudron.github.io/Portoflio/#person" },
+      "contentLocation": {
+        "@type": "Place",
+        "name": "Casablanca, Morocco"
+      }
+    }
+  ]
+}
+</script>
 <script>/* saved choice, else the system setting; in <head> so the page paints in the right theme */
 try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||localStorage.getItem('lbv-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.nav=localStorage.getItem('skm-nav')??'fold';document.documentElement.dataset.view=localStorage.getItem('skm-view')||''}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -424,7 +481,7 @@ const LBV = "assets/boulevard/";
 // Selected work per section, in order: its home preview and its page (#photography, #design, #workshops); tools/pages.html
 // edits it. Photography: photos ticked "featured" in tools/tag.html follow, else each page's menu photo stands in.
 // Design / Workshops: empty means every image, one per project before a second from any.
-const SITE = {"brand": "SKIMART", "tagline": "Photographer / Visual Artist", "navAbout": "about", "navEmail": "email", "navInstagram": "instagram", "navTheme": "theme", "portfolioHeading": "Portfolio", "homeName": "Mohamed\nGhoujlami", "homeRoles": "Photographer\u00a0/ Visual Artist", "homeCity": "Casablanca · Morocco", "homeBio": "I capture people, places and culture through photography, design and visual storytelling — streets, live music and portraits.", "homeAboutCta": "about →", "lbvKicker": "Exhibition · 3 rooms", "lbvTitle": "L'Boulevard", "lbvMeta": "Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes", "lbvCta": "enter exhibition →", "indexTitle": "Index", "indexSub": "Photography · Design · Workshops", "aboutHeading": "About", "aboutInfo": "Photographer / Visual Artist · Casablanca, Morocco", "aboutBig": "Real moments.\nVisual stories.", "aboutBio": "I'm Mohamed Ghoujlami, aka SKIMART. I capture people, places and culture through photography, design and visual storytelling.", "aboutPhotoLabel": "Photography", "aboutPhotoText": "Live music, portraits, street photography, cultural documentation", "aboutDesignLabel": "Graphic design", "aboutDesignText": "Posters, visual identities, editorial compositions", "aboutContactLabel": "Contact", "aboutEmail": "ghoujlamimohamed@gmail.com", "aboutInstagramLabel": "@_skimart_ on Instagram ↗", "aboutInstagramUrl": "https://www.instagram.com/_skimart_/"};
+const SITE = {"brand": "SKIMART", "tagline": "Photographer / Visual Artist", "navAbout": "about", "navEmail": "email", "navInstagram": "instagram", "navTheme": "theme", "portfolioHeading": "Portfolio", "homeName": "Mohamed\nGhoujlami", "homeRoles": "Photographer\u00a0/ Visual Artist", "homeCity": "Casablanca · Morocco", "homeBio": "I capture people, places and culture through photography, design and visual storytelling — streets, live music and portraits.", "homeAboutCta": "about →", "lbvKicker": "Exhibition · 3 rooms", "lbvTitle": "L'Boulevard", "lbvMeta": "Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes", "lbvCta": "enter exhibition →", "indexTitle": "Index", "indexSub": "Photography · Design · Workshops", "aboutHeading": "About", "aboutInfo": "Photographer / Visual Artist · Casablanca, Morocco", "aboutBig": "Real moments.\nVisual stories.", "aboutBio": "I'm Mohamed Ghoujlami, aka SKIMART. I capture people, places and culture through photography, design and visual storytelling.", "aboutPhotoLabel": "Photography", "aboutPhotoText": "Live music, portraits, street photography, cultural documentation", "aboutDesignLabel": "Graphic design", "aboutDesignText": "Posters, visual identities, editorial compositions", "aboutAvailLabel": "Availability", "aboutAvailText": "Casablanca, Morocco — available across Morocco and internationally", "aboutInqLabel": "Bookings", "aboutInqText": "Festivals, live music, editorial portraits, cultural events & licensing — share dates, location and scope.", "aboutPrintsLabel": "Prints & PDF", "aboutPrintsText": "Signed archival prints and curated PDF portfolios available on request.", "aboutSelectedLabel": "Selected", "aboutSelectedText": "L'Boulevard Festival — Metal Day 2025–2026, Casablanca\nAmerican Arts Center — Casablanca\nNabil Sansi — Soul of Gnaoua (poster photography credit, 2025)", "aboutContactLabel": "Contact", "aboutEmail": "ghoujlamimohamed@gmail.com", "aboutInstagramLabel": "@_skimart_ on Instagram ↗", "aboutInstagramUrl": "https://www.instagram.com/_skimart_/"};
 const SELECTED = {"photography": ["jazz-0037-2", "x369338_339662", "mkan-sansi-0234", "clubs-0012", "gnawa-1187", "augmented-cube-9452", "megaran-nanofunk-0128", "foton-opening-0023", "x385030_955491", "majid-bekkas-0203", "jazz-8843", "jazz-8933", "x19901_61074", "x449771_372156", "x334930_867208", "x774752_688224", "x514453_36871", "x883002_833465", "foton-opening-0300", "foton-opening-0156", "foton-opening-0405", "augmented-cube-9601", "soualem-9223", "x411481_68888", "foton-opening-0038", "foton-opening-0051", "soualem-9330", "soualem-0046", "majid-bekkas-0227", "casablanca-0009", "casablanca-0001", "casablanca-0002-3"], "design": ["x815196_567852", "x913199_406854", "x568923_892960", "x604084_219457", "x190932_899304", "x270757_649230", "x905172_741900", "x609322_253534", "x109724_353827", "x276823_230940", "x118493_85813", "x980645_442674", "x885431_556498", "x99638_123460", "x920834_698237", "x392680_933255", "x416801_359515", "x542415_54580", "x611198_115804", "x799846_204911", "x498923_828204", "x706985_590407", "x16309_49896", "x341207_892313", "x569067_495874", "x560715_265379", "x91009_432688"], "workshops": []};
 const WORK = [
   {id:'photography', name:'Photography', projects:[
@@ -849,6 +906,10 @@ function render(){
       <p data-site="aboutBio">${esc(SITE.aboutBio)}</p>
       <dl><dt data-site="aboutPhotoLabel">${esc(SITE.aboutPhotoLabel)}</dt><dd data-site="aboutPhotoText">${esc(SITE.aboutPhotoText)}</dd>
       <dt data-site="aboutDesignLabel">${esc(SITE.aboutDesignLabel)}</dt><dd data-site="aboutDesignText">${esc(SITE.aboutDesignText)}</dd>
+      <dt data-site="aboutAvailLabel">${esc(SITE.aboutAvailLabel)}</dt><dd data-site="aboutAvailText">${esc(SITE.aboutAvailText)}</dd>
+      <dt data-site="aboutInqLabel">${esc(SITE.aboutInqLabel)}</dt><dd data-site="aboutInqText">${esc(SITE.aboutInqText)}</dd>
+      <dt data-site="aboutPrintsLabel">${esc(SITE.aboutPrintsLabel)}</dt><dd data-site="aboutPrintsText">${esc(SITE.aboutPrintsText)}</dd>
+      <dt data-site="aboutSelectedLabel">${esc(SITE.aboutSelectedLabel)}</dt><dd data-site="aboutSelectedText">${esc(SITE.aboutSelectedText).replace(/\n/g, '<br>')}</dd>
       <dt data-site="aboutContactLabel">${esc(SITE.aboutContactLabel)}</dt><dd><a href="mailto:${esc(SITE.aboutEmail)}" data-site="aboutEmail">${esc(SITE.aboutEmail)}</a><button class="copy" type="button" data-copy="${esc(SITE.aboutEmail)}">copy</button><br><a href="${esc(SITE.aboutInstagramUrl)}" data-site="aboutInstagramLabel">${esc(SITE.aboutInstagramLabel)}</a></dd></dl></section>`;
     setMenu(false);
   } else if (sid === 'photography' && pid === 'archive') {
