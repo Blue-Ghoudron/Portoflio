@@ -81,11 +81,11 @@ try:
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
 
-        # 1. Edit Sidebar tagline + Home name + Home bio in live inline editor
+        # 1. Edit Home roles + Home name + Home bio in live inline editor
         pg.goto(B + '?edit=1')
         pg.wait_for_selector('#skm-edit-bar')
         pg.wait_for_selector('[data-site="homeBio"][data-skm-editable]')
-        pg.locator('[data-site="tagline"]').fill('Street & Concert Photographer')
+        pg.locator('[data-site="homeRoles"]').fill('Street & Concert Photographer')
         pg.locator('[data-site="homeName"]').fill('Simo\nGhoujlami')
         pg.locator('[data-site="homeBio"]').fill('Updated inline bio for test.')
         pg.locator('#skm-save').click()
@@ -98,24 +98,26 @@ try:
         pg.locator('#skm-save').click()
         pg.wait_for_function("document.getElementById('skm-status').textContent === 'Saved ✓'")
 
-        # 3. Verify live edits appear in Full Editor (#sitebtn) and edit tagline back from Full Editor
+        # 3. Verify live edits appear in Full Editor (#sitebtn) and edit roles back from Full Editor
         pg.goto(B + 'tools/pages.html')
         pg.wait_for_selector('#sitebtn')
         pg.click('#sitebtn')
-        pg.wait_for_selector('#siteform [data-site-key="tagline"]')
-        ok(pg.input_value('#siteform [data-site-key="tagline"]') == 'Street & Concert Photographer', 'live tagline synced into Full Editor')
+        pg.wait_for_selector('#siteform [data-site-key="homeRoles"]')
+        ok(pg.input_value('#siteform [data-site-key="homeRoles"]') == 'Street & Concert Photographer', 'live roles synced into Full Editor')
         ok(pg.input_value('#siteform [data-site-key="homeBio"]') == 'Updated inline bio for test.', 'live homeBio synced into Full Editor')
         ok(pg.input_value('#siteform [data-site-key="aboutBig"]') == 'Live moments.\nRaw frames.', 'live aboutBig synced into Full Editor')
 
-        pg.fill('#siteform [data-site-key="tagline"]', 'Visual Artist · Casablanca')
+        pg.fill('#siteform [data-site-key="homeRoles"]', 'Visual Artist · Casablanca')
         pg.click('#save')
         pg.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
         ok(pg.text_content('#errors') == '', 'Full Editor save error: ' + pg.text_content('#errors'))
 
         # 4. Verify Full Editor edit appears on live site + edit project title, info, bio, caption, hide
+        pg.goto(B + '?edit=1')  # the roles line is on the home page only
+        pg.wait_for_selector('[data-site="homeRoles"]')
+        ok(pg.text_content('[data-site="homeRoles"]') == 'Visual Artist · Casablanca', 'Full Editor roles synced back to live site')
         pg.goto(B + '?edit=1#photography/soualem')
         pg.wait_for_selector('section.proj > h2[data-skm-editable]')
-        ok(pg.text_content('[data-site="tagline"]') == 'Visual Artist · Casablanca', 'Full Editor tagline synced back to live site')
 
         pg.locator('section.proj > h2').fill('Soualem Edited')
         pg.locator('section.proj .skm-info-val').fill('Soualem · 2026')
@@ -191,17 +193,17 @@ try:
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(EB)
-        pg.wait_for_selector('[data-site="tagline"][data-skm-editable]')
-        pg.locator('[data-site="tagline"]').fill('Test & <safe> $&')
+        pg.wait_for_selector('[data-site="homeRoles"][data-skm-editable]')
+        pg.locator('[data-site="homeRoles"]').fill('Test & <safe> $&')
         pg.locator('#skm-save').click()
         pg.wait_for_function("document.getElementById('skm-status').textContent === 'Saved ✓'")
 
         pg.goto(EB + 'tools/pages.html')
         pg.wait_for_selector('#sitebtn')
         pg.click('#sitebtn')
-        pg.wait_for_selector('#siteform [data-site-key="tagline"]')
-        ok(pg.input_value('#siteform [data-site-key="tagline"]') == 'Test & <safe> $&', '--edit tricky tagline synced to Full Editor')
-        pg.fill('#siteform [data-site-key="tagline"]', 'Clean </script> $&')
+        pg.wait_for_selector('#siteform [data-site-key="homeRoles"]')
+        ok(pg.input_value('#siteform [data-site-key="homeRoles"]') == 'Test & <safe> $&', '--edit tricky roles synced to Full Editor')
+        pg.fill('#siteform [data-site-key="homeRoles"]', 'Clean </script> $&')
         pg.click('#save')
         pg.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
         ok(pg.text_content('#errors') == '', '--edit Full Editor save error: ' + pg.text_content('#errors'))

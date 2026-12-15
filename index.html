@@ -31,7 +31,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .logo::after{content:"";position:absolute;left:0;right:.22em;bottom:-5px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease-out)}
   .logo:focus-visible::after{transform:none}
   @media (hover:hover) and (pointer:fine){.logo:hover::after{transform:none}}
-  .tagline{display:block;margin-top:6px;color:var(--mute);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
   .meta{margin:20px 0 22px;display:grid;border-top:1px solid var(--line)}
   .meta a,.meta #theme{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);transition:color .2s}
   .meta a .ar{font-size:13px;line-height:1;color:var(--dim);transition:color .2s,transform .2s var(--ease-out)}
@@ -246,7 +245,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     :root[data-nav="fold"] aside{width:144px;padding:28px 14px 32px}
     :root[data-nav="fold"] .top{flex-direction:column;align-items:center;gap:12px;margin-bottom:20px}
     :root[data-nav="fold"] .logo{font-size:12px;letter-spacing:.16em}
-    :root[data-nav="fold"] :is(.tagline,.meta,.wh,.tog .n,.ex,.go,span.th){display:none}
+    :root[data-nav="fold"] :is(.meta,.wh,.tog .n,.ex,.go,span.th){display:none}
     /* the strip is labelled by genre (photography, street, music…), not by project */
     :root[data-nav="fold"] .tog{display:flex;justify-content:space-between;align-items:center;padding:14px 0 4px;font:400 11px/1.3 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
     :root[data-nav="fold"] .gsec>.tog{padding:10px 0 4px;font-size:10px;color:var(--mute)}
@@ -269,7 +268,6 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     .logo{min-height:44px;display:inline-flex;align-items:center}
     .burger{display:inline-flex;align-items:center;min-height:44px;padding:0 0 0 16px;font-size:12px;letter-spacing:.22em}
     .fold{display:none}
-    .tagline{display:none}
     .navbody{display:none}
     aside.menu .navbody{display:block;padding-bottom:32px}
     .meta{margin:8px 0 18px}
@@ -390,7 +388,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
 
 <aside id="side">
   <div class="top">
-    <div><a class="logo" href="#" data-site="brand">SKIMART</a><span class="tagline" data-site="tagline">Photographer / Visual Artist</span></div>
+    <div><a class="logo" href="#" data-site="brand">SKIMART</a></div>
     <button class="fold" id="fold" type="button" aria-controls="navbody"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11"/><path d="M5.5 2.5v11"/><path class="ch" d="M11 5.5 8.5 8l2.5 2.5"/></svg></button>
     <button class="burger" aria-expanded="false" aria-controls="navbody">MENU</button>
   </div>
