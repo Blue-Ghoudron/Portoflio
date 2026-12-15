@@ -540,8 +540,9 @@ const justifyGrid = g => {
   if (W < 40) return;
   g._jw = W;
   const gap = parseFloat(getComputedStyle(g).getPropertyValue('--g')) || 14;
-  const poster = g.matches('.poster');
-  const targetH = poster ? (W >= 900 ? 340 : W >= 540 ? 270 : 210) : (W >= 900 ? 300 : W >= 540 ? 230 : 175);
+  const poster = g.matches('.poster'), one = 'group' in g.dataset;  // home rows (photography groups, design / workshop projects): one lower row, the photos that don't fit are hidden
+  figs.forEach(f => f.style.display = '');
+  const targetH = one ? (W >= 900 ? 220 : W >= 540 ? 180 : 150) : poster ? (W >= 900 ? 340 : W >= 540 ? 270 : 210) : (W >= 900 ? 300 : W >= 540 ? 230 : 175);
   const items = figs.map(fig => {
     const img = fig.querySelector('img');
     const nw = img?.naturalWidth || +(img?.getAttribute('width') || 0);
@@ -561,6 +562,7 @@ const justifyGrid = g => {
     }
   }
   if (row.length) rows.push({ row, sumR, isLast: true });
+  if (one && rows.length > 1) rows.splice(1).forEach(r => r.row.forEach(it => it.fig.style.display = 'none'));
   for (const { row, sumR, isLast } of rows) {
     const avail = W - gap * (row.length - 1);
     const flushH = avail / sumR;
@@ -644,12 +646,14 @@ const fill = (g, list, max) => {
   if (max === Infinity && list.length >= 15 && !g.parentElement.querySelector('.totop')) g.insertAdjacentHTML('afterend', toTop(list.length));
   settle();
 };
-const photoRows = sec => [...new Set(sec.projects.map(p => p.group).filter(Boolean))].map(g => { const ps = sec.projects.filter(p => p.group === g);
-  return `<h3 class="grp">${esc(g)}<span class="n mono">${ps.length}</span></h3><div class="grid pre jrows" data-group="${esc(g)}"></div>${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
-const grpOf = href => (WORK[0].projects.find(p => p.id === href.split('/')[1]) || {}).group;
-const preview = (g, sid, max = Infinity, grp) => sid === 'photography'
-  ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, picks(d).filter(p => !grp || grpOf(p.href) === grp), max)).catch(() => {})  // isConnected: still on that page
-  : fill(g, sectionList(WORK.find(x => x.id === sid)), max);
+// home rows, as in the side panel: one per group (photography), else one per project (design, workshops)
+const rowOf = (sec, href) => { const p = sec.projects.find(q => q.id === href.split('/')[1]) || {}; return p.group || p.id; };
+const homeRows = sec => [...new Set(sec.projects.map(p => p.group || p.id))].map(g => { const ps = sec.projects.filter(p => (p.group || p.id) === g), label = ps[0].group || ps[0].name;
+  return `<h3 class="grp">${esc(label)}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}</h3><div class="grid pre jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
+const preview = (g, sid, max = Infinity, grp) => { const sec = WORK.find(x => x.id === sid), only = l => l.filter(p => !grp || rowOf(sec, p.href) === grp);
+  return sid === 'photography'
+    ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, only(picks(d)), max)).catch(() => {})  // isConnected: still on that page
+    : fill(g, only(sectionList(sec)), max); };
 // scroll-spy: home (.sel) unfolds the section in view; series pages (.cat[id]) highlight the active tab and keep it visible in the desktop sidebar
 let spyAt = null, spyTab = null, sideScrollTimer = 0;
 const revealInSide = el => {
@@ -818,7 +822,7 @@ function render(){
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), SITE.indexTitle, SITE.indexSub, 'indexTitle', 'indexSub');
     view.innerHTML = `<section class="home"><h1 class="vh">${esc(SITE.brand)} · ${esc(SITE.tagline)}</h1>
       <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName">${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="#about" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
-      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div>${x.id === 'photography' ? photoRows(x) : `<div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div>`}</section>`).join('')}${allIdx}</section>`;
+      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div>${homeRows(x)}</section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel .grid').forEach(g => preview(g, g.closest('.sel').dataset.for, 6, g.dataset.group));
     if (sid) openSec(sid);
     setMenu(false);
