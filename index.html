@@ -315,6 +315,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .grp-b{all:unset;cursor:pointer;transition:color .2s;scroll-margin-top:32px}
   .grp-b:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
   @media (hover:hover) and (pointer:fine){.grp-b:hover{color:var(--ink)}}
+  .grp .cnt{margin-left:14px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);vertical-align:middle}
+  /* corner marks: the photo under the mouse gets a viewfinder's four corners (after Darkroom Photo), drawn in its own padding */
+  .grid img{box-sizing:border-box}
+  @media (hover:hover) and (pointer:fine){.grid figure:hover img.in{padding:7px;background:linear-gradient(var(--ink) 0 0) left top/14px 1px,linear-gradient(var(--ink) 0 0) left top/1px 14px,linear-gradient(var(--ink) 0 0) right top/14px 1px,linear-gradient(var(--ink) 0 0) right top/1px 14px,linear-gradient(var(--ink) 0 0) left bottom/14px 1px,linear-gradient(var(--ink) 0 0) left bottom/1px 14px,linear-gradient(var(--ink) 0 0) right bottom/14px 1px,linear-gradient(var(--ink) 0 0) right bottom/1px 14px;background-repeat:no-repeat}}
   .grp .n{color:var(--dim);font:400 11px/1 "IBM Plex Mono",monospace;letter-spacing:.05em;margin-left:8px;vertical-align:super}
   .sel .more{display:block;margin:16px 0 0;padding:10px 18px;min-height:44px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid var(--line);cursor:pointer;transition:color .2s,border-color .2s}
   .sel .more[hidden]{display:none}
@@ -597,10 +601,15 @@ const moreLabel = g => { const b = g.nextElementSibling; if (!b || !b.matches('.
 // row titles type themselves in once, the first time they scroll into view (after Darkroom Photo's text scramble)
 const scrObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; scrObs.unobserve(e.target); scramble(e.target); }), {rootMargin: '0px 0px -10% 0px'});
 const scramble = el => {
-  const end = el.textContent, abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#_', t0 = performance.now(), dur = 900;
-  const step = now => { const k = Math.min(1, (now - t0) / dur), done = Math.floor(k * end.length);
-    el.textContent = end.slice(0, done) + [...end.slice(done)].map(c => c === ' ' ? ' ' : abc[Math.random() * abc.length | 0]).join('');
-    if (k < 1) requestAnimationFrame(step); else el.textContent = end; };
+  const nodes = [...el.childNodes].filter(n => n.nodeType === 3 && n.data.trim()), ends = nodes.map(n => n.data);
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#_', t0 = performance.now(), dur = 900;
+  let sr = null;
+  if (!el.closest('[aria-hidden]')) { sr = document.createElement('span'); sr.className = 'vh'; sr.textContent = el.innerText; el.setAttribute('aria-hidden', 'true'); el.after(sr); }
+  const step = now => { const k = Math.min(1, (now - t0) / dur);
+    nodes.forEach((n, i) => { const end = ends[i], done = Math.floor(k * end.length);
+      n.data = end.slice(0, done) + [...end.slice(done)].map(c => c === ' ' ? ' ' : abc[Math.random() * abc.length | 0]).join(''); });
+    if (k < 1) return requestAnimationFrame(step);
+    nodes.forEach((n, i) => n.data = ends[i]); if (sr) { sr.remove(); el.removeAttribute('aria-hidden'); } };
   requestAnimationFrame(step);
 };
 const jPending = new Set();
@@ -634,7 +643,7 @@ view.addEventListener('click', e => {
 let nextIn = 0;
 // the pixel blocks are an effect, not only a loader: every photo keeps them at least .6 s, even from the cache, then the next follows .15 s later
 const reveal = i => { const now = performance.now(), calm = reducedMotion(), t = Math.max(now + (calm ? 0 : 600), nextIn); nextIn = t + (calm ? 0 : 150); setTimeout(() => i.classList.add('in'), t - now); };
-const settle = () => { vtSync(); if (!reducedMotion()) view.querySelectorAll('.scr:not([data-s])').forEach(el => { el.dataset.s = 1; scrObs.observe(el); }); view.querySelectorAll('img').forEach(i => {
+const settle = () => { vtSync(); if (!reducedMotion() && !document.querySelector('script[src*="inline-edit"]')) view.querySelectorAll('.scr:not([data-s]), [data-scr]:not([data-s])').forEach(el => { el.dataset.s = 1; scrObs.observe(el); }); view.querySelectorAll('img').forEach(i => {
     const done = () => {
       if (i._in) return; i._in = 1;  // once: settle() runs again as each grid fills, and a photo already shown must not queue again
       reveal(i);
@@ -667,7 +676,8 @@ const sectionList = sec => {
   return chosen.length ? chosen : out;
 };
 const fill = (g, list, max) => {
-  const caps = !g.matches('.poster');  // Selected work, here and on the home page, numbers its photos and gives their settings, like a project page
+  const caps = !g.matches('.poster'), cnt = g.previousElementSibling?.querySelector('.cnt');
+  if (cnt) cnt.textContent = `· ${list.length} ${caps ? 'photo' : 'poster'}${list.length === 1 ? '' : 's'}`;  // Selected work, here and on the home page, numbers its photos and gives their settings, like a project page
   g.innerHTML = list.slice(0, max).map((p, i) => `<figure data-zoom data-cam="${p.cam}" data-from-href="#${p.href}" data-from-label="${p.label}"${p.mat ? ' data-mat' : ''}${pix(p.full)} tabindex="0" role="button" aria-label="Enlarge ${p.alt}"><img src="${p.thumb}" data-full="${p.full}" onerror="this.onerror=null;this.src=this.dataset.full"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} alt="${p.alt}" loading="lazy" decoding="async">${caps ? cap(i, p.cam) : ''}</figure>`).join('');
   const rows = g.dataset.group ? g.parentElement.querySelectorAll(':scope>.grid') : [g], n = g.dataset.group ? g.parentElement.querySelectorAll(':scope>.grid figure').length : list.length;  // row pages: one button after the last row
   if (max === Infinity && n >= 15 && !g.matches('.pre') && !g.parentElement.querySelector('.totop')) rows[rows.length - 1].insertAdjacentHTML('afterend', toTop(n));
@@ -677,7 +687,7 @@ const fill = (g, list, max) => {
 const rowOf = (sec, href) => { const p = sec.projects.find(q => q.id === href.split('/')[1]) || {}; return p.group || p.id; };
 const homeRows = (sec, pre = true) => [...new Set(sec.projects.map(p => p.group || p.id))].map(g => { const ps = sec.projects.filter(p => (p.group || p.id) === g), label = ps[0].group || ps[0].name;
   const t = `<span class="vh">${esc(label)}</span><span class="scr" aria-hidden="true">${esc(label)}</span>`;  // screen readers get the plain name, never the scramble
-  return `<h3 class="grp">${pre ? `<button class="grp-b" type="button">${t}</button>` : t}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}</h3><div class="grid${pre ? ' pre' : ''} jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${pre ? '<button class="more mono" type="button" aria-expanded="false" hidden></button>' : ''}${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
+  return `<h3 class="grp">${pre ? `<button class="grp-b" type="button">${t}</button>` : t}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}<span class="cnt mono"></span></h3><div class="grid${pre ? ' pre' : ''} jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${pre ? '<button class="more mono" type="button" aria-expanded="false" hidden></button>' : ''}${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle" data-scr>${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
 const preview = (g, sid, max = Infinity, grp) => { const sec = WORK.find(x => x.id === sid), only = l => l.filter(p => !grp || rowOf(sec, p.href) === grp);
   return sid === 'photography'
     ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, only(picks(d)), max)).catch(() => {})  // isConnected: still on that page
@@ -842,15 +852,15 @@ function render(){
       : sec.projects.map(q => q.name).join(' · ');
     const strip = metaStrip([['View', 'Selected work'], ['Projects', String(sec.projects.length)], [sid === 'photography' ? 'Groups' : 'Scope', scope]]);
     const idx = projectIndex(sec.projects.map(q => [sec, q]), `${sec.name} index`);
-    view.innerHTML = `<section class="proj"><h2>${sec.name}</h2>${strip}<div class="tools"><p class="hint"><b>⤢</b> click any ${posters ? 'poster' : 'photo'} to enlarge</p>${posters ? '' : VT}</div>${homeRows(sec, false)}${idx}</section>`;
+    view.innerHTML = `<section class="proj"><h2 data-scr>${sec.name}</h2>${strip}<div class="tools"><p class="hint"><b>⤢</b> click any ${posters ? 'poster' : 'photo'} to enlarge</p>${posters ? '' : VT}</div>${homeRows(sec, false)}${idx}</section>`;
     view.querySelectorAll('.grid').forEach(g => preview(g, sid, Infinity, g.dataset.group));
     setMenu(false);
   } else if (!p) {
     document.title = `${SITE.brand} — ${SITE.tagline}`;
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), SITE.indexTitle, SITE.indexSub, 'indexTitle', 'indexSub');
     view.innerHTML = `<section class="home"><h1 class="vh">${esc(SITE.brand)} · ${esc(SITE.tagline)}</h1>
-      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName">${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="#about" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
-      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div>${homeRows(x)}</section>`).join('')}${allIdx}</section>`;
+      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName" data-scr>${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="#about" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
+      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}" data-scr>${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div>${homeRows(x)}</section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel .grid').forEach(g => preview(g, g.closest('.sel').dataset.for, Infinity, g.dataset.group));
     if (sid) openSec(sid);
     setMenu(false);
