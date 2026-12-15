@@ -284,15 +284,16 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
     .grid figcaption{font-size:10px;letter-spacing:0;gap:6px}
   }
   /* home: intro, featured L'Boulevard exhibition strip, and a preview of each section */
-  /* one block: name on the photo's top edge, info table on its bottom edge, one line across both (--pw = photo width, 3:2) */
-  .intro{--pw:clamp(240px,27vw,360px);position:relative;display:grid;grid-template-columns:var(--pw) minmax(0,1fr);gap:0 clamp(24px,3vw,40px);margin-bottom:clamp(40px,5vw,64px)}
+  /* one block: photo left; name + info table stacked on the photo's bottom edge, like a wall label beside a print; one line across both (--pw = photo width, 3:2) */
+  .intro{--pw:clamp(240px,28vw,520px);position:relative;display:grid;grid-template-columns:var(--pw) minmax(0,1fr);gap:0 clamp(24px,3vw,40px);margin-bottom:clamp(40px,5vw,64px)}
   .intro::after{content:"";position:absolute;left:0;right:0;top:calc(var(--pw) / 1.5);border-top:1px solid var(--line)}
   .intro img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
-  .intro>div{height:calc(var(--pw) / 1.5);display:flex;flex-direction:column;justify-content:space-between}
-  .intro h2{line-height:.9}
+  .intro figcaption .no{display:none}  /* one photo, no series number */
+  .intro>div{height:calc(var(--pw) / 1.5);display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+  .intro h2{font-size:clamp(34px,4.4vw,72px);line-height:.92;letter-spacing:-.02em;text-wrap:balance}  /* always above .sel h2 (3.4vw) */
   .intro .mstrip{margin:0;border-bottom:0}
-  @media (max-width:1100px){.intro{--pw:clamp(210px,33vw,300px)}}
-  @media (max-width:560px){.intro{grid-template-columns:1fr;gap:18px}.intro::after{content:none}.intro>div{height:auto;gap:14px}.intro .mstrip{border-bottom:1px solid var(--line)}}
+  @media (max-width:1100px){.intro{--pw:clamp(210px,36vw,320px)}}
+  @media (max-width:560px){.intro{grid-template-columns:1fr;gap:18px}.intro::after{content:none}.intro>div{order:-1;height:auto}.intro .mstrip{border-bottom:1px solid var(--line)}}
   .lbv-feat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:center;padding:20px clamp(18px,2.4vw,28px);margin-bottom:clamp(48px,6vw,84px);background:#251726;color:#eeffe5;border:1px solid rgba(238,255,229,.16);transition:border-color .2s}
   .lbv-feat:hover,.lbv-feat:focus-visible{border-color:#337aff}
   .lbv-feat .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3d81ff}
@@ -398,7 +399,7 @@ const LBV = "assets/boulevard/";
 // Selected work per section, in order: its home preview and its page (#photography, #design, #workshops); tools/pages.html
 // edits it. Photography: photos ticked "featured" in tools/tag.html follow, else each page's menu photo stands in.
 // Design / Workshops: empty means every image, one per project before a second from any.
-const SELECTED = {"photography": ["jazz-0037-2", "x369338_339662", "mkan-sansi-0234", "gnawa-1187", "augmented-cube-9452", "megaran-nanofunk-0128", "foton-opening-0023", "x385030_955491", "majid-bekkas-0203", "jazz-8843", "jazz-8933", "x19901_61074", "x449771_372156", "x334930_867208", "x774752_688224", "x514453_36871", "x883002_833465", "foton-opening-0300", "foton-opening-0156", "foton-opening-0405", "augmented-cube-9601", "soualem-9223", "x411481_68888", "foton-opening-0038", "foton-opening-0051", "soualem-9330", "soualem-0046", "majid-bekkas-0227", "clubs-0012"], "design": ["x815196_567852", "x913199_406854", "x568923_892960", "x604084_219457", "x190932_899304", "x270757_649230", "x905172_741900", "x609322_253534", "x109724_353827", "x276823_230940", "x118493_85813", "x980645_442674", "x885431_556498", "x99638_123460", "x920834_698237", "x392680_933255", "x416801_359515", "x542415_54580", "x611198_115804", "x799846_204911", "x498923_828204", "x706985_590407", "x16309_49896", "x341207_892313", "x569067_495874", "x560715_265379", "x91009_432688"], "workshops": []};
+const SELECTED = {"photography": ["jazz-0037-2", "x369338_339662", "mkan-sansi-0234", "clubs-0012", "gnawa-1187", "augmented-cube-9452", "megaran-nanofunk-0128", "foton-opening-0023", "x385030_955491", "majid-bekkas-0203", "jazz-8843", "jazz-8933", "x19901_61074", "x449771_372156", "x334930_867208", "x774752_688224", "x514453_36871", "x883002_833465", "foton-opening-0300", "foton-opening-0156", "foton-opening-0405", "augmented-cube-9601", "soualem-9223", "x411481_68888", "foton-opening-0038", "foton-opening-0051", "soualem-9330", "soualem-0046", "majid-bekkas-0227"], "design": ["x815196_567852", "x913199_406854", "x568923_892960", "x604084_219457", "x190932_899304", "x270757_649230", "x905172_741900", "x609322_253534", "x109724_353827", "x276823_230940", "x118493_85813", "x980645_442674", "x885431_556498", "x99638_123460", "x920834_698237", "x392680_933255", "x416801_359515", "x542415_54580", "x611198_115804", "x799846_204911", "x498923_828204", "x706985_590407", "x16309_49896", "x341207_892313", "x569067_495874", "x560715_265379", "x91009_432688"], "workshops": []};
 const WORK = [
   {id:'photography', name:'Photography', projects:[
     {id:'boulevard', group:'Music', name:"L'Boulevard", th:'boulevard', info:'Three rooms · each opens in its own style', boulevard:true,
@@ -804,7 +805,7 @@ function render(){
     document.title = 'SKIMART — Photographer / Visual Artist';
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), 'Index', 'Photography · Design · Workshops');
     view.innerHTML = `<section class="home"><h1 class="vh">SKIMART · Photographer / Visual Artist</h1>
-      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge photo of Mohamed Ghoujlami"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async">${cap(0, 'IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250')}</figure><div><h2>Mohamed Ghoujlami</h2>${metaStrip([['Role', 'Photographer, graphic designer'], ['Based', 'Casablanca, Morocco'], ['Work', WORK.map(x => x.name).join(' · ')]])}</div></div>
+      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async">${cap(0, 'IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250')}</figure><div><h2>Mohamed Ghoujlami</h2>${metaStrip([['Role', 'Photographer / Visual Artist'], ['Based', 'Casablanca, Morocco']])}</div></div>
       <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono">Exhibition · 3 rooms</span><h2>L'Boulevard</h2><p class="meta-line mono">Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes</p><span class="cta mono">enter exhibition →</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>
       ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div><div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div></section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
