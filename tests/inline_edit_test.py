@@ -1,4 +1,4 @@
-"""Click-to-edit mode (scripts/serve.py ?edit=1 / --edit + tools/inline-edit.js) on a throw-away copy of the site.
+"""Click-to-edit mode + Full Editor bidirectional sync (scripts/serve.py + inline-edit.js + tools/pages.html).
 
     ~/.venvs/playwright/bin/python -I tests/inline_edit_test.py
 """
@@ -81,22 +81,46 @@ try:
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
 
-        # 1. Edit Home .intro .bio
+        # 1. Edit Sidebar tagline + Home name + Home bio in live inline editor
         pg.goto(B + '?edit=1')
         pg.wait_for_selector('#skm-edit-bar')
-        pg.wait_for_selector('.intro .bio[data-skm-editable]')
-        pg.locator('.intro .bio').click()
-        pg.locator('.intro .bio').fill('Updated inline bio for test.')
+        pg.wait_for_selector('[data-site="homeBio"][data-skm-editable]')
+        pg.locator('[data-site="tagline"]').fill('Street & Concert Photographer')
+        pg.locator('[data-site="homeName"]').fill('Simo\nGhoujlami')
+        pg.locator('[data-site="homeBio"]').fill('Updated inline bio for test.')
         pg.locator('#skm-save').click()
         pg.wait_for_function("document.getElementById('skm-status').textContent === 'Saved ✓'")
 
-        updated_html = open(os.path.join(tmp, 'index.html'), encoding='utf-8').read()
-        ok('Updated inline bio for test.' in updated_html, 'home bio saved to disk index.html')
+        # 2. Edit About big quote in live inline editor
+        pg.goto(B + '?edit=1#about')
+        pg.wait_for_selector('[data-site="aboutBig"][data-skm-editable]')
+        pg.locator('[data-site="aboutBig"]').fill('Live moments.\nRaw frames.')
+        pg.locator('#skm-save').click()
+        pg.wait_for_function("document.getElementById('skm-status').textContent === 'Saved ✓'")
 
-        # 2. Edit Project title, photo caption, and hide a photo
+        # 3. Verify live edits appear in Full Editor (#sitebtn) and edit tagline back from Full Editor
+        pg.goto(B + 'tools/pages.html')
+        pg.wait_for_selector('#sitebtn')
+        pg.click('#sitebtn')
+        pg.wait_for_selector('#siteform [data-site-key="tagline"]')
+        ok(pg.input_value('#siteform [data-site-key="tagline"]') == 'Street & Concert Photographer', 'live tagline synced into Full Editor')
+        ok(pg.input_value('#siteform [data-site-key="homeBio"]') == 'Updated inline bio for test.', 'live homeBio synced into Full Editor')
+        ok(pg.input_value('#siteform [data-site-key="aboutBig"]') == 'Live moments.\nRaw frames.', 'live aboutBig synced into Full Editor')
+
+        pg.fill('#siteform [data-site-key="tagline"]', 'Visual Artist · Casablanca')
+        pg.click('#save')
+        pg.wait_for_function("document.getElementById('status').textContent === 'saved' || document.getElementById('errors').textContent")
+        ok(pg.text_content('#errors') == '', 'Full Editor save error: ' + pg.text_content('#errors'))
+
+        # 4. Verify Full Editor edit appears on live site + edit project title, info, bio, caption, hide
         pg.goto(B + '?edit=1#photography/soualem')
         pg.wait_for_selector('section.proj > h2[data-skm-editable]')
+        ok(pg.text_content('[data-site="tagline"]') == 'Visual Artist · Casablanca', 'Full Editor tagline synced back to live site')
+
         pg.locator('section.proj > h2').fill('Soualem Edited')
+        pg.locator('section.proj .skm-info-val').fill('Soualem · 2026')
+        pg.locator('section.proj .skm-add-bio').click()
+        pg.locator('section.proj > .bio').fill('First bio line.\nSecond bio line.')
         pg.locator('section.proj .grid figure figcaption .cam').first.fill('Canon 70D · Inline Test')
         pg.locator('section.proj .grid figure').first.hover()
         pg.locator('section.proj .grid figure .skm-fig-bar button[data-act="hide"]').first.click()
@@ -107,6 +131,8 @@ try:
     final_html = open(os.path.join(tmp, 'index.html'), encoding='utf-8').read()
     final_labels = open(os.path.join(tmp, 'assets/home/labels.js'), encoding='utf-8').read()
     ok("name:'Soualem Edited'" in final_html, 'project title saved to WORK in index.html')
+    ok("info:'Soualem · 2026'" in final_html, 'project info saved to WORK in index.html')
+    ok("bio:'First bio line.\\nSecond bio line.'" in final_html, 'project bio saved to WORK in index.html')
     ok(f"hid:['{first_img}']" in final_html or f'hid:["{first_img}"]' in final_html, 'hidden photo moved to hid in WORK')
     ok(os.path.exists(os.path.join(tmp, f'assets/home/{first_img}.jpg')), 'hidden photo file kept on disk')
     ok(f'"{first_img}": "Canon 70D · Inline Test"' in final_labels, 'caption saved to labels.js')

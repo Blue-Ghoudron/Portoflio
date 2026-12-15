@@ -1,17 +1,25 @@
-import { readWork, editIndex, readLabels, writeLabels, bumpLabels } from './pages-core.js';
+import {
+  readWork, editIndex, readLabels, writeLabels, bumpLabels,
+  readSite, editSite, renameSection, renameGroup, renameCat
+} from './pages-core.js';
 
 const TOKEN = document.querySelector('meta[name="skm-edit-token"]')?.content || '';
 const IN_FRAME = window.self !== window.top;
+const MULTILINE_SITE = new Set(['homeName', 'aboutBig', 'homeBio', 'aboutBio']);
 
 let editOn = true;
 let workCache = null;
 let labelsCache = null;
+let siteCache = null;
 
-// Pending changes
-const workEdits = new Map();   // key: `${proj}|${cat}` -> { proj, cat, name?, bio?, imgs?, hid? }
-const labelEdits = new Map();  // key: photoId -> newCaption
-const htmlEdits = new Map();   // key: Element -> { path, old, new }
-const undoStack = [];          // array of () => void
+const siteEdits = new Map();       // siteKey -> string
+const sectionRenames = new Map();  // sid -> newName
+const groupRenames = new Map();    // `${sid}|${oldGroup}` -> { sid, oldGroup, newGroup }
+const catRenames = new Map();      // `${proj}|${oldName}` -> { proj, oldName, newName }
+const workEdits = new Map();       // `${proj}|${cat}` -> { proj, cat, name?, info?, bio?, imgs?, hid? }
+const labelEdits = new Map();      // photoId -> newCaption
+const htmlEdits = new Map();       // Element -> { path, old, new }
+const undoStack = [];              // () => void
 
 const bar = document.createElement('div');
 bar.id = 'skm-edit-bar';
@@ -32,7 +40,7 @@ const undoBtn = bar.querySelector('#skm-undo');
 const saveBtn = bar.querySelector('#skm-save');
 
 function pendingCount() {
-  return workEdits.size + labelEdits.size + htmlEdits.size;
+  return siteEdits.size + sectionRenames.size + groupRenames.size + catRenames.size + workEdits.size + labelEdits.size + htmlEdits.size;
 }
 
 function setStatus(msg, isErr = false) {
@@ -89,7 +97,13 @@ function renumberGrid(grid) {
   });
 }
 
-function makeEditable(el, kind, initialText, onChange) {
+function readEditableText(el, multiline) {
+  if (!multiline) return (el.textContent || '').replace(/\r?\n+/g, ' ').trim();
+  const raw = el.innerText.replace(/\r\n/g, '\n');
+  return raw.replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+}
+
+function makeEditable(el, kind, initialText, onChange, multiline = false) {
   if (el.dataset.skmEditable) return;
   el.dataset.skmEditable = kind;
   el.dataset.skmOrig = initialText;
@@ -108,7 +122,7 @@ function makeEditable(el, kind, initialText, onChange) {
       if (pendingCount() > 0) saveAll();
       return;
     }
-    if (e.key === 'Enter' && kind !== 'proj-bio' && kind !== 'cat-bio') {
+    if (e.key === 'Enter' && !multiline) {
       e.preventDefault();
       el.blur();
     }
@@ -120,8 +134,7 @@ function makeEditable(el, kind, initialText, onChange) {
   });
 
   el.addEventListener('input', () => {
-    const val = el.innerText;
-    onChange(val);
+    onChange(readEditableText(el, multiline));
   });
 
   el.addEventListener('blur', () => {
@@ -130,10 +143,89 @@ function makeEditable(el, kind, initialText, onChange) {
       const snap = beforeSnapshot;
       undoStack.push(() => {
         el.innerText = snap;
-        onChange(snap);
+        onChange(readEditableText(el, multiline));
       });
       refreshBar();
     }
+  });
+}
+
+function wrapFirstText(parent) {
+  const existing = parent.querySelector(':scope > .skm-lbl');
+  if (existing) return existing;
+  for (const node of parent.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+      const span = document.createElement('span');
+      span.className = 'skm-lbl';
+      span.textContent = node.textContent;
+      parent.replaceChild(span, node);
+      return span;
+    }
+  }
+  return null;
+}
+
+function wireSiteElements() {
+  document.querySelectorAll('[data-site]').forEach(el => {
+    const key = el.dataset.site;
+    if (!key) return;
+    const multiline = MULTILINE_SITE.has(key);
+    const orig = (siteCache && key in siteCache) ? siteCache[key] : readEditableText(el, multiline);
+    makeEditable(el, 'site', orig, val => {
+      if (val === orig) siteEdits.delete(key);
+      else siteEdits.set(key, val);
+      refreshBar();
+    }, multiline);
+  });
+}
+
+function wireSidebarWork() {
+  const workNav = document.getElementById('work');
+  if (!workNav || workNav.dataset.skmWired) return;
+  workNav.dataset.skmWired = '1';
+
+  workNav.querySelectorAll('.sec[data-sec]').forEach(secEl => {
+    const sid = secEl.dataset.sec;
+    const secData = workCache?.find(s => s.id === sid);
+    const sSpan = secEl.querySelector(':scope > button.sbtn > span');
+    const sLbl = sSpan && wrapFirstText(sSpan);
+    if (sLbl) {
+      const orig = secData?.name || sLbl.textContent.trim();
+      makeEditable(sLbl, 'sec-name', orig, val => {
+        if (!val || val === orig) sectionRenames.delete(sid);
+        else sectionRenames.set(sid, val);
+        refreshBar();
+      });
+    }
+
+    secEl.querySelectorAll('.gsec').forEach(gEl => {
+      const gSpan = gEl.querySelector(':scope > button.gbtn > span');
+      const gLbl = gSpan && wrapFirstText(gSpan);
+      if (!gLbl) return;
+      const firstHref = gEl.querySelector('a[href^="#"]')?.getAttribute('href') || '';
+      const pid = firstHref.split('/')[1] || '';
+      const origGroup = secData?.projects.find(p => p.id === pid)?.group || gLbl.textContent.trim();
+      makeEditable(gLbl, 'group-name', gLbl.textContent.trim(), val => {
+        const key = `${sid}|${origGroup}`;
+        if (!val || val.toLowerCase() === origGroup.toLowerCase()) groupRenames.delete(key);
+        else groupRenames.set(key, { sid, oldGroup: origGroup, newGroup: val });
+        refreshBar();
+      });
+    });
+
+    secEl.querySelectorAll('a[href^="#"] .nm').forEach(nmEl => {
+      const a = nmEl.closest('a');
+      const parts = (a?.getAttribute('href') || '').slice(1).split('/');
+      const pid = parts[1];
+      if (!pid || parts[2] || pid === 'archive') return;
+      const lbl = wrapFirstText(nmEl);
+      if (!lbl) return;
+      const origName = secData?.projects.find(p => p.id === pid)?.name || lbl.textContent.trim();
+      makeEditable(lbl, 'proj-name', origName, val => {
+        if (val) upsertWorkEdit(pid, '', { name: val });
+        refreshBar();
+      });
+    });
   });
 }
 
@@ -148,11 +240,22 @@ function wireHtmlText(el, path) {
   });
 }
 
+function insertInfoEditor(anchorEl, rawInfo, onUpdate) {
+  if (anchorEl.nextElementSibling?.classList.contains('skm-info-row')) return;
+  const row = document.createElement('div');
+  row.className = 'skm-info-row';
+  row.innerHTML = `<span class="skm-info-tag">info</span><span class="skm-info-val"></span>`;
+  const valEl = row.querySelector('.skm-info-val');
+  valEl.textContent = rawInfo || '';
+  anchorEl.insertAdjacentElement('afterend', row);
+  makeEditable(valEl, 'info', rawInfo || '', onUpdate);
+}
+
 function findCategoryNameForBio(bioEl) {
   let prev = bioEl.previousElementSibling;
   while (prev) {
     if (prev.classList.contains('cat-head')) {
-      return prev.querySelector('h3.cat')?.textContent.trim() || '';
+      return prev.querySelector('h3.cat')?.dataset.skmOrig || prev.querySelector('h3.cat')?.textContent.trim() || '';
     }
     if (prev.classList.contains('grid') || prev.classList.contains('tools')) break;
     prev = prev.previousElementSibling;
@@ -247,36 +350,44 @@ function scan() {
     return;
   }
 
+  wireSiteElements();
+  wireSidebarWork();
+
   const view = document.getElementById('view');
   if (!view) return;
   const { sid, pid } = getRoute();
 
-  // Home page
-  const home = view.querySelector('section.home');
-  if (home) {
-    home.querySelectorAll('.intro .bio, .lbv-feat h2, .lbv-feat .meta-line').forEach(el => wireHtmlText(el, 'index.html'));
-    return;
-  }
-
-  // About page
-  const about = view.querySelector('section.proj.about');
-  if (about) {
-    about.querySelectorAll('.info, p, dd').forEach(el => wireHtmlText(el, 'index.html'));
+  // Section overview page (#photography, #design, #workshops)
+  if (sid && !pid && sid !== 'about') {
+    const secH2 = view.querySelector('section.proj > h2');
+    const secData = workCache?.find(s => s.id === sid);
+    if (secH2 && secData) {
+      makeEditable(secH2, 'sec-name', secData.name, val => {
+        if (!val || val === secData.name) sectionRenames.delete(sid);
+        else sectionRenames.set(sid, val);
+        refreshBar();
+      });
+    }
     return;
   }
 
   // Project page
   const proj = view.querySelector('section.proj');
-  if (!proj || proj.classList.contains('archive') || !pid) return;
+  if (!proj || proj.classList.contains('about') || proj.classList.contains('archive') || !pid) return;
+  const projData = workCache?.flatMap(s => s.projects).find(p => p.id === pid);
 
   const h2 = proj.querySelector(':scope > h2');
   if (h2) {
-    const origName = h2.textContent;
+    const origName = projData?.name || h2.textContent;
     makeEditable(h2, 'proj-name', origName, val => {
-      const clean = val.trim();
-      if (clean && clean !== origName) upsertWorkEdit(pid, '', { name: clean });
+      if (val) upsertWorkEdit(pid, '', { name: val });
       refreshBar();
     });
+    if (projData) {
+      insertInfoEditor(h2, projData.info || '', val => {
+        upsertWorkEdit(pid, '', { info: val });
+      });
+    }
   }
 
   const tools = proj.querySelector(':scope > .tools');
@@ -284,13 +395,12 @@ function scan() {
   const wireProjBio = bioEl => {
     const origBio = [...bioEl.querySelectorAll('p')].map(p => p.textContent).join('\n');
     makeEditable(bioEl, 'proj-bio', origBio, val => {
-      const clean = val.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
-      upsertWorkEdit(pid, '', { bio: clean });
-    });
+      upsertWorkEdit(pid, '', { bio: val.replace(/\n{2,}/g, '\n') });
+    }, true);
   };
   if (projBio) {
     wireProjBio(projBio);
-  } else if (tools && !proj.querySelector('.skm-add-bio')) {
+  } else if (tools && !proj.querySelector(':scope > .skm-add-bio')) {
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'skm-add-bio';
@@ -307,15 +417,32 @@ function scan() {
     tools.parentNode.insertBefore(addBtn, tools);
   }
 
+  proj.querySelectorAll(':scope > .cat-head').forEach(head => {
+    const catH3 = head.querySelector('h3.cat');
+    if (!catH3) return;
+    const origCat = catH3.textContent.trim();
+    const catData = projData?.cats?.find(c => c.name === origCat);
+    makeEditable(catH3, 'cat-name', origCat, val => {
+      const key = `${pid}|${origCat}`;
+      if (!val || val === origCat) catRenames.delete(key);
+      else catRenames.set(key, { proj: pid, oldName: origCat, newName: val });
+      refreshBar();
+    });
+    if (catData) {
+      insertInfoEditor(head, catData.info || '', val => {
+        upsertWorkEdit(pid, origCat, { info: val });
+      });
+    }
+  });
+
   proj.querySelectorAll(':scope > .bio').forEach(b => {
     if (b !== projBio) {
       const cat = findCategoryNameForBio(b);
       if (cat) {
         const origBio = [...b.querySelectorAll('p')].map(p => p.textContent).join('\n');
         makeEditable(b, 'cat-bio', origBio, val => {
-          const clean = val.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
-          upsertWorkEdit(pid, cat, { bio: clean });
-        });
+          upsertWorkEdit(pid, cat, { bio: val.replace(/\n{2,}/g, '\n') });
+        }, true);
       }
     }
   });
@@ -325,7 +452,8 @@ function scan() {
     let prev = grid.previousElementSibling;
     while (prev) {
       if (prev.classList.contains('cat-head')) {
-        catName = prev.querySelector('h3.cat')?.textContent.trim() || '';
+        const h3 = prev.querySelector('h3.cat');
+        catName = h3?.dataset.skmOrig || h3?.textContent.trim() || '';
         break;
       }
       if (prev.classList.contains('grid') || prev.classList.contains('tools')) break;
@@ -341,7 +469,11 @@ async function preloadData() {
       fetch('/index.html', { cache: 'no-store' }),
       fetch('/assets/home/labels.js', { cache: 'no-store' })
     ]);
-    if (idxRes.ok) workCache = readWork(await idxRes.text());
+    if (idxRes.ok) {
+      const html = await idxRes.text();
+      workCache = readWork(html);
+      siteCache = readSite(html);
+    }
     if (lblRes.ok) labelsCache = readLabels(await lblRes.text());
   } catch (err) {
     // Non-fatal on standalone pages
@@ -353,10 +485,17 @@ async function saveAll() {
   saveBtn.disabled = true;
   setStatus('Saving…');
   try {
-    if (labelEdits.size > 0 || workEdits.size > 0) {
+    const needsIndex = siteEdits.size > 0 || sectionRenames.size > 0 || groupRenames.size > 0 || catRenames.size > 0 || workEdits.size > 0 || labelEdits.size > 0;
+    if (needsIndex) {
       const idxRes = await fetch('/index.html', { cache: 'no-store' });
       if (!idxRes.ok) throw new Error('Could not read index.html');
       let html = await idxRes.text();
+
+      if (siteEdits.size > 0) {
+        const nextSite = { ...readSite(html) };
+        for (const [k, v] of siteEdits.entries()) nextSite[k] = v;
+        html = editSite(html, nextSite);
+      }
 
       if (labelEdits.size > 0) {
         const lblRes = await fetch('/assets/home/labels.js', { cache: 'no-store' });
@@ -378,8 +517,18 @@ async function saveAll() {
         labelsCache = labels;
       }
 
+      for (const [sid, name] of sectionRenames.entries()) {
+        html = renameSection(html, sid, name);
+      }
+      for (const { sid, oldGroup, newGroup } of groupRenames.values()) {
+        html = renameGroup(html, sid, oldGroup, newGroup);
+      }
+      for (const { proj, oldName, newName } of catRenames.values()) {
+        html = renameCat(html, proj, oldName, newName);
+      }
       for (const edit of workEdits.values()) {
-        html = editIndex(html, edit);
+        const renamed = edit.cat ? catRenames.get(`${edit.proj}|${edit.cat}`)?.newName : undefined;
+        html = editIndex(html, { ...edit, cat: renamed || edit.cat });
       }
 
       const putIdx = await fetch('/index.html', {
@@ -389,6 +538,7 @@ async function saveAll() {
       });
       if (!putIdx.ok) throw new Error(`Failed saving index.html (${putIdx.status})`);
       workCache = readWork(html);
+      siteCache = readSite(html);
     }
 
     for (const [el, edit] of htmlEdits.entries()) {
@@ -405,6 +555,10 @@ async function saveAll() {
       el.dataset.skmOrig = edit.new;
     }
 
+    siteEdits.clear();
+    sectionRenames.clear();
+    groupRenames.clear();
+    catRenames.clear();
     workEdits.clear();
     labelEdits.clear();
     htmlEdits.clear();

@@ -108,3 +108,10 @@ header :is(h1,button,a,.add,#status){white-space:nowrap}
 .tiles li.tab img,.tiles li.ghead~li li.tab img{height:auto;aspect-ratio:16/10;object-fit:cover;cursor:pointer;opacity:.85}
 .tiles li.tab .meta{min-height:0;white-space:nowrap;overflow:hidden}
 .tiles li.tab .meta span{overflow:hidden;text-overflow:ellipsis}
+/* Site text tab: Sidebar, Homepage and About copy */
+.siteform{max-width:920px;padding:12px 24px 48px;display:grid;gap:22px}
+.siteform fieldset{border:1px solid var(--line);padding:16px 18px;margin:0;display:grid;gap:12px}
+.siteform legend{padding:0 6px;font-weight:600;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
+.siteform label{display:grid;gap:5px;font-size:12px;color:var(--mute)}
+.siteform input,.siteform textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:8px 10px}
+.siteform textarea{resize:vertical;min-height:64px}

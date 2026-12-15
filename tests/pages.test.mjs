@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderDoors, orderProjects, deleteProject } from '../tools/pages-core.js';
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderDoors, orderProjects, deleteProject, readSite, editSite, renameSection, renameGroup, renameCat } from '../tools/pages-core.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8'), labelsJs = readFileSync(join(ROOT, 'assets/home/labels.js'), 'utf8');
@@ -206,4 +206,22 @@ test("room order: L'Boulevard's doors move, the page still parses; same order, s
   assert.deepEqual(proj(readWork(orderDoors(html, 'boulevard', want)), 'boulevard').doors, want);
   assert.equal(orderDoors(html, 'boulevard', was), html);
   assert.equal(orderDoors(html, 'soualem', want), html);
+});
+
+test('SITE round-trip and section / group / category renames', () => {
+  const s = readSite(html);
+  assert.equal(s.brand, 'SKIMART');
+  const nextSite = {...s, tagline: 'Street & Music Photographer'};
+  const withSite = editSite(html, nextSite);
+  assert.equal(readSite(withSite).tagline, 'Street & Music Photographer');
+  assert.deepEqual(readWork(withSite), readWork(html));
+
+  const secRenamed = renameSection(html, 'photography', 'Photos');
+  assert.equal(readWork(secRenamed)[0].name, 'Photos');
+
+  const grpRenamed = renameGroup(html, 'photography', 'Music', 'Live Music');
+  assert.equal(proj(readWork(grpRenamed), 'gnawa').group, 'Live Music');
+
+  const catRenamed = renameCat(html, 'personal', 'C-01', 'Series 01');
+  assert.equal(proj(readWork(catRenamed), 'personal').cats[0].name, 'Series 01');
 });

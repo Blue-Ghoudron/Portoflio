@@ -370,18 +370,18 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
 
 <aside id="side">
   <div class="top">
-    <div><a class="logo" href="#">SKIMART</a><span class="tagline">Photographer / Visual Artist</span></div>
+    <div><a class="logo" href="#" data-site="brand">SKIMART</a><span class="tagline" data-site="tagline">Photographer / Visual Artist</span></div>
     <button class="fold" id="fold" type="button" aria-controls="navbody"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11"/><path d="M5.5 2.5v11"/><path class="ch" d="M11 5.5 8.5 8l2.5 2.5"/></svg></button>
     <button class="burger" aria-expanded="false" aria-controls="navbody">MENU</button>
   </div>
   <div class="navbody" id="navbody">
     <nav class="meta mono" aria-label="About">
-      <a href="#about"><span>about</span><span class="ar" aria-hidden="true">↘</span></a>
-      <a href="mailto:ghoujlamimohamed@gmail.com"><span>email</span><span class="ar" aria-hidden="true">↗</span></a>
-      <a href="https://www.instagram.com/_skimart_/"><span>instagram</span><span class="ar" aria-hidden="true">↗</span></a>
-      <button id="theme" type="button"><span>theme</span><span class="tv"></span></button>
+      <a href="#about"><span data-site="navAbout">about</span><span class="ar" aria-hidden="true">↘</span></a>
+      <a href="mailto:ghoujlamimohamed@gmail.com"><span data-site="navEmail">email</span><span class="ar" aria-hidden="true">↗</span></a>
+      <a href="https://www.instagram.com/_skimart_/"><span data-site="navInstagram">instagram</span><span class="ar" aria-hidden="true">↗</span></a>
+      <button id="theme" type="button"><span data-site="navTheme">theme</span><span class="tv"></span></button>
     </nav>
-    <h2 class="wh" id="wh">Portfolio</h2>
+    <h2 class="wh" id="wh" data-site="portfolioHeading">Portfolio</h2>
     <nav id="work" aria-labelledby="wh"></nav>
   </div>
 </aside>
@@ -403,6 +403,7 @@ const LBV = "assets/boulevard/";
 // Selected work per section, in order: its home preview and its page (#photography, #design, #workshops); tools/pages.html
 // edits it. Photography: photos ticked "featured" in tools/tag.html follow, else each page's menu photo stands in.
 // Design / Workshops: empty means every image, one per project before a second from any.
+const SITE = {"brand": "SKIMART", "tagline": "Photographer / Visual Artist", "navAbout": "about", "navEmail": "email", "navInstagram": "instagram", "navTheme": "theme", "portfolioHeading": "Portfolio", "homeName": "Mohamed\nGhoujlami", "homeRoles": "Photographer\u00a0/ Visual Artist", "homeCity": "Casablanca · Morocco", "homeBio": "I capture people, places and culture through photography, design and visual storytelling — streets, live music and portraits.", "homeAboutCta": "about →", "lbvKicker": "Exhibition · 3 rooms", "lbvTitle": "L'Boulevard", "lbvMeta": "Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes", "lbvCta": "enter exhibition →", "indexTitle": "Index", "indexSub": "Photography · Design · Workshops", "aboutHeading": "About", "aboutInfo": "Photographer / Visual Artist · Casablanca, Morocco", "aboutBig": "Real moments.\nVisual stories.", "aboutBio": "I'm Mohamed Ghoujlami, aka SKIMART. I capture people, places and culture through photography, design and visual storytelling.", "aboutPhotoLabel": "Photography", "aboutPhotoText": "Live music, portraits, street photography, cultural documentation", "aboutDesignLabel": "Graphic design", "aboutDesignText": "Posters, visual identities, editorial compositions", "aboutContactLabel": "Contact", "aboutEmail": "ghoujlamimohamed@gmail.com", "aboutInstagramLabel": "@_skimart_ on Instagram ↗", "aboutInstagramUrl": "https://www.instagram.com/_skimart_/"};
 const SELECTED = {"photography": ["jazz-0037-2", "x369338_339662", "mkan-sansi-0234", "clubs-0012", "gnawa-1187", "augmented-cube-9452", "megaran-nanofunk-0128", "foton-opening-0023", "x385030_955491", "majid-bekkas-0203", "jazz-8843", "jazz-8933", "x19901_61074", "x449771_372156", "x334930_867208", "x774752_688224", "x514453_36871", "x883002_833465", "foton-opening-0300", "foton-opening-0156", "foton-opening-0405", "augmented-cube-9601", "soualem-9223", "x411481_68888", "foton-opening-0038", "foton-opening-0051", "soualem-9330", "soualem-0046", "majid-bekkas-0227"], "design": ["x815196_567852", "x913199_406854", "x568923_892960", "x604084_219457", "x190932_899304", "x270757_649230", "x905172_741900", "x609322_253534", "x109724_353827", "x276823_230940", "x118493_85813", "x980645_442674", "x885431_556498", "x99638_123460", "x920834_698237", "x392680_933255", "x416801_359515", "x542415_54580", "x611198_115804", "x799846_204911", "x498923_828204", "x706985_590407", "x16309_49896", "x341207_892313", "x569067_495874", "x560715_265379", "x91009_432688"], "workshops": []};
 const WORK = [
   {id:'photography', name:'Photography', projects:[
@@ -746,7 +747,7 @@ const metaStrip = cells => {
   const active = cells.filter(([, v]) => v);
   return active.length ? `<dl class="mstrip mono">${active.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '';
 };
-const projectIndex = (entries, heading, note = '') => `<div class="pindex"><div class="pindex-head"><h3>${esc(heading)}<span class="n mono">${entries.length}</span></h3>${note ? `<span class="pi-note mono">${esc(note)}</span>` : ''}</div><div class="pindex-cols mono" aria-hidden="true"><span>no</span><span>project</span><span>group</span><span>place</span><span>date</span><span>count</span><span></span></div><ul class="pindex-list">${entries.map(([sec, p], i) => {
+const projectIndex = (entries, heading, note = '', siteH = '', siteN = '') => `<div class="pindex"><div class="pindex-head"><h3><span${siteH ? ` data-site="${siteH}"` : ''}>${esc(heading)}</span><span class="n mono">${entries.length}</span></h3>${note ? `<span class="pi-note mono"${siteN ? ` data-site="${siteN}"` : ''}>${esc(note)}</span>` : ''}</div><div class="pindex-cols mono" aria-hidden="true"><span>no</span><span>project</span><span>group</span><span>place</span><span>date</span><span>count</span><span></span></div><ul class="pindex-list">${entries.map(([sec, p], i) => {
   const m = parseMeta(sec, p);
   const sub = [m.group, m.date].filter(Boolean).join(' · ');
   return `<li><a class="pindex-row" href="#${sec.id}/${p.id}" data-preview="${esc(m.previewImg)}"${p.poster ? ' data-poster="1"' : ''}><span class="pi-no mono">${String(i + 1).padStart(2, '0')}</span><span class="pi-name">${esc(p.name)}${p.boulevard ? '<span class="ex mono">exhibition</span>' : ''}${sub ? `<small class="pi-sub mono">${esc(sub)}</small>` : ''}</span><span class="pi-grp mono">${esc(m.group)}</span><span class="pi-place mono">${esc(m.place || '—')}</span><span class="pi-date mono">${esc(m.date || '—')}</span><span class="pi-cnt mono">${esc(m.count)}</span><span class="pi-go" aria-hidden="true">↘</span></a></li>`;
@@ -774,15 +775,15 @@ function render(){
   spyAt = null; spyTab = null; clearTimeout(sideScrollTimer);
   nav.querySelectorAll('.psec.open').forEach(el => setOpen(el, false));
   if (sid === 'about') {
-    document.title = 'About — SKIMART';
+    document.title = `${SITE.aboutHeading} — ${SITE.brand}`;
     document.querySelector('.meta a[href="#about"]').setAttribute('aria-current', 'page');
-    view.innerHTML = `<section class="proj about"><h2>About</h2><p class="info">Photographer / Visual Artist · Casablanca, Morocco</p>
+    view.innerHTML = `<section class="proj about"><h2 data-site="aboutHeading">${esc(SITE.aboutHeading)}</h2><p class="info" data-site="aboutInfo">${esc(SITE.aboutInfo)}</p>
       <div class="photo" data-zoom tabindex="0" role="button" aria-label="Enlarge photo"><img src="${F('soualem-0002-2')}" alt="Wheat field at dusk in Soualem, a clump of trees on the horizon under a blue sky and a low bank of cloud" fetchpriority="high" decoding="async"></div>
-      <p class="big">Real moments.<br>Visual stories.</p>
-      <p>I'm Mohamed Ghoujlami, aka SKIMART. I capture people, places and culture through photography, design and visual storytelling.</p>
-      <dl><dt>Photography</dt><dd>Live music, portraits, street photography, cultural documentation</dd>
-      <dt>Graphic design</dt><dd>Posters, visual identities, editorial compositions</dd>
-      <dt>Contact</dt><dd><a href="mailto:ghoujlamimohamed@gmail.com">ghoujlamimohamed@gmail.com</a><button class="copy" type="button" data-copy="ghoujlamimohamed@gmail.com">copy</button><br><a href="https://www.instagram.com/_skimart_/">@_skimart_ on Instagram ↗</a></dd></dl></section>`;
+      <p class="big" data-site="aboutBig">${esc(SITE.aboutBig).replace(/\n/g, '<br>')}</p>
+      <p data-site="aboutBio">${esc(SITE.aboutBio)}</p>
+      <dl><dt data-site="aboutPhotoLabel">${esc(SITE.aboutPhotoLabel)}</dt><dd data-site="aboutPhotoText">${esc(SITE.aboutPhotoText)}</dd>
+      <dt data-site="aboutDesignLabel">${esc(SITE.aboutDesignLabel)}</dt><dd data-site="aboutDesignText">${esc(SITE.aboutDesignText)}</dd>
+      <dt data-site="aboutContactLabel">${esc(SITE.aboutContactLabel)}</dt><dd><a href="mailto:${esc(SITE.aboutEmail)}" data-site="aboutEmail">${esc(SITE.aboutEmail)}</a><button class="copy" type="button" data-copy="${esc(SITE.aboutEmail)}">copy</button><br><a href="${esc(SITE.aboutInstagramUrl)}" data-site="aboutInstagramLabel">${esc(SITE.aboutInstagramLabel)}</a></dd></dl></section>`;
     setMenu(false);
   } else if (sid === 'photography' && pid === 'archive') {
     document.title = 'Archive — SKIMART';
@@ -806,11 +807,11 @@ function render(){
     preview(view.querySelector('.grid'), sid);
     setMenu(false);
   } else if (!p) {
-    document.title = 'SKIMART — Photographer / Visual Artist';
-    const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), 'Index', 'Photography · Design · Workshops');
-    view.innerHTML = `<section class="home"><h1 class="vh">SKIMART · Photographer / Visual Artist</h1>
-      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name">Mohamed<br>Ghoujlami</p><p class="roles">Photographer&nbsp;/ Visual Artist<small>Casablanca · Morocco</small></p><div class="foot"><p class="bio">I capture people, places and culture through photography, design and visual storytelling — streets, live music and portraits.</p><a class="all" href="#about">about →</a></div></div>
-      <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono">Exhibition · 3 rooms</span><h2>L'Boulevard</h2><p class="meta-line mono">Metal Day · Casablanca · 2025–2026 · Movement · Connection · Faces and Eyes</p><span class="cta mono">enter exhibition →</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>
+    document.title = `${SITE.brand} — ${SITE.tagline}`;
+    const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), SITE.indexTitle, SITE.indexSub, 'indexTitle', 'indexSub');
+    view.innerHTML = `<section class="home"><h1 class="vh">${esc(SITE.brand)} · ${esc(SITE.tagline)}</h1>
+      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName">${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="#about" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
+      <a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h2 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h2><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>
       ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}">${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div><div class="grid pre jrows${x.projects.every(q => q.poster) ? ' poster' : ''}"></div></section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel').forEach(x => preview(x.querySelector('.grid'), x.dataset.for, 6));
     if (sid) openSec(sid);
@@ -949,6 +950,17 @@ view.addEventListener('mouseout', e => { const l = e.target.closest('.pindex-lis
 view.addEventListener('focusin', e => { const r = e.target.closest('.pindex-row'); if (r) showPrev(r); });
 view.addEventListener('focusout', e => { const l = e.target.closest('.pindex-list'); if (l && !l.contains(e.relatedTarget)) hidePrev(); });
 addEventListener('blur', hidePrev);
+function applySite(){
+  document.querySelectorAll('#side [data-site]').forEach(el => {
+    const k = el.dataset.site;
+    if (k in SITE) el.textContent = SITE[k];
+  });
+  const mail = document.querySelector('#side .meta a[href^="mailto:"]');
+  if (mail && SITE.aboutEmail) mail.href = 'mailto:' + SITE.aboutEmail;
+  const ig = document.querySelector('#side .meta a[href*="instagram.com"]');
+  if (ig && SITE.aboutInstagramUrl) ig.href = SITE.aboutInstagramUrl;
+}
+applySite();
 addEventListener('hashchange', render); render();
 </script>
 </body>

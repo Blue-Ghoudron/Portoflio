@@ -1,11 +1,11 @@
 // Page editor: arrange a page's photos by hand, then save straight into the site folder (Chrome/Edge).
 // The text edits live in pages-core.js; this file is the page and the file writing.
-import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderDoors, orderProjects, deleteProject, slug } from './pages-core.js?v=6';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
+import { readWork, readLabels, writeLabels, editIndex, bumpLabels, editPhotos, photosJson, newId, cameraLine, readSelected, editSelected, selection, insertProject, insertCat, orderCats, orderDoors, orderProjects, deleteProject, slug, readSite, editSite } from './pages-core.js?v=7';  // ?v: Edge kept an old copy cached (serve.py now says no-cache)
 
 const $ = s => document.querySelector(s), tiles = $('.tiles');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 // edits: page key -> working copy {sid, p, cat, imgs, th, orig, touched}, 'selected|<section>' -> its Selected work, 'order|<section>' -> its page order; added: new id -> its pictures and camera line
-let WORK, labels, photos, picked, edits = new Map(), added = {}, labelEdits = {}, deletedPages = [], dir = null, dirty = false, undoStack = [], pvAt = 0, crops = {}, crop;  // crops: id -> its cropped menu copy {blob, url}; crop: the one being cropped
+let WORK, labels, photos, picked, site = {}, siteMode = false, siteDirty = false, edits = new Map(), added = {}, labelEdits = {}, deletedPages = [], dir = null, dirty = false, undoStack = [], pvAt = 0, crops = {}, crop;  // crops: id -> its cropped menu copy {blob, url}; crop: the one being cropped
 
 function snapshot(){
   const snap = {key: $('#page').value, deleted: deletedPages.length, labelEdits: {...labelEdits}, tabs: WORK.flatMap(s => s.projects.filter(p => p.cats || p.doors).map(p => [p, [...(p.cats || p.doors)]])), entries: [...edits.entries()].map(([k, v]) => [k, {
@@ -43,6 +43,7 @@ async function load(){
   const get = f => fetch('../' + f, {cache: 'no-store'}).then(r => r.text()), keep = $('#page').value;
   const [html, lab, ph] = await Promise.all([get('index.html'), get('assets/home/labels.js'), get('data/photos.json')]);
   WORK = readWork(html); labels = readLabels(lab); photos = JSON.parse(ph); const sel = readSelected(html); picked = Object.fromEntries(WORK.map(s => [s.id, selection(WORK, sel, photos, s.id)]));
+  site = readSite(html); siteDirty = false;
   edits = new Map(); added = {}; crops = {}; labelEdits = {}; deletedPages = []; dirty = false; undoStack = []; syncBar();
   options(keep);  // else that section's Selected work
 }
@@ -59,9 +60,10 @@ function options(k = $('#page').value){
   $('#secs').innerHTML = WORK.map(x => `<button type="button" data-sid="${x.id}" aria-pressed="${x === s}">${esc(x.name)}</button>`).join('');
 }
 const secOf = () => { const [a, b] = $('#page').value.split('|'); return a === 'selected' || a === 'order' ? b : a; };
-$('#secs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { options(`${$('#page').value.startsWith('order|') ? 'order' : 'selected'}|${b.dataset.sid}`); draw(); } });
-$('#selbtn').addEventListener('click', () => { options(`selected|${secOf()}`); draw(); });
-$('#laybtn').addEventListener('click', () => { options(`order|${secOf()}`); draw(); });
+$('#secs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { siteMode = false; options(`${$('#page').value.startsWith('order|') ? 'order' : 'selected'}|${b.dataset.sid}`); draw(); } });
+$('#selbtn').addEventListener('click', () => { siteMode = false; options(`selected|${secOf()}`); draw(); });
+$('#laybtn').addEventListener('click', () => { siteMode = false; options(`order|${secOf()}`); draw(); });
+$('#sitebtn').addEventListener('click', () => { siteMode = true; draw(); });
 
 // a new page: it exists in this editor until saved, which needs at least one photo
 const grouped = sid => WORK.find(s => s.id === sid).projects.some(p => p.group);
@@ -132,7 +134,56 @@ const fullSrc = id => added[id] ? added[id].url : rec(id) ? '../' + rec(id).imag
 const key = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');  // a tab's address, as tabId in index.html (it keeps a dash at either end)
 const liveHref = e => e.order ? '../' : e.selected ? `../#${e.sid}` : `../#${e.sid}/${e.p.id}${e.cat ? '/' + key(e.cat) : ''}`;
 
+const SITE_GROUPS = [
+  ['Sidebar', [
+    ['brand', 'Logo'], ['tagline', 'Tagline'], ['portfolioHeading', 'Portfolio heading'],
+    ['navAbout', 'About link'], ['navEmail', 'Email link'], ['navInstagram', 'Instagram link'], ['navTheme', 'Theme button']
+  ]],
+  ['Homepage', [
+    ['homeName', 'Name (multi-line)', true], ['homeRoles', 'Roles'], ['homeCity', 'City'],
+    ['homeBio', 'Intro bio', true], ['lbvKicker', 'Exhibition kicker'], ['lbvTitle', 'Exhibition title'],
+    ['lbvMeta', 'Exhibition meta line'], ['lbvCta', 'Exhibition CTA'],
+    ['indexTitle', 'Index heading'], ['indexSub', 'Index subtitle']
+  ]],
+  ['About', [
+    ['aboutHeading', 'Heading'], ['aboutInfo', 'Subtitle'], ['aboutBig', 'Big quote (multi-line)', true],
+    ['aboutBio', 'Bio paragraph', true],
+    ['aboutPhotoLabel', 'Photography label'], ['aboutPhotoText', 'Photography text'],
+    ['aboutDesignLabel', 'Design label'], ['aboutDesignText', 'Design text'],
+    ['aboutContactLabel', 'Contact label'], ['aboutEmail', 'Email address'],
+    ['aboutInstagramLabel', 'Instagram label'], ['aboutInstagramUrl', 'Instagram URL']
+  ]]
+];
+
+function drawSiteForm(){
+  const sf = $('#siteform');
+  sf.innerHTML = SITE_GROUPS.map(([legend, fields]) => `<fieldset><legend>${esc(legend)}</legend>${fields.map(([k, label, multi]) =>
+    `<label>${esc(label)}${multi
+      ? `<textarea data-site-key="${esc(k)}">${esc(site[k] ?? '')}</textarea>`
+      : `<input type="text" data-site-key="${esc(k)}" value="${esc(site[k] ?? '')}">`}</label>`).join('')}</fieldset>`).join('');
+  sf.oninput = ev => {
+    const k = ev.target.dataset.siteKey;
+    if (!k) return;
+    site[k] = ev.target.value;
+    siteDirty = true; dirty = true;
+    $('#status').textContent = 'unsaved changes';
+    syncBar();
+  };
+}
+
 function draw(focus){
+  $('#sitebtn').setAttribute('aria-pressed', siteMode);
+  if (siteMode) {
+    $('#selbtn').setAttribute('aria-pressed', false); $('#laybtn').setAttribute('aria-pressed', false);
+    $('#thadd').hidden = $('#rename').hidden = $('#editinfo').hidden = $('.add').hidden = $('#thnone').hidden = $('#thnow').hidden = true;
+    tiles.hidden = true; $('.subbar').hidden = true; $('#siteform').hidden = false;
+    $('#open').href = '../';
+    $('#counts').textContent = 'Sidebar · Homepage · About';
+    syncBar();
+    drawSiteForm();
+    return;
+  }
+  tiles.hidden = false; $('.subbar').hidden = false; $('#siteform').hidden = true;
   const e = page(), photo = !e.p.poster && !e.selected, th = e.th || e.imgs?.[0];
   $('#selbtn').setAttribute('aria-pressed', !!e.selected); $('#laybtn').setAttribute('aria-pressed', !!e.order);
   $('#thadd').hidden = $('#rename').hidden = $('#editinfo').hidden = !!(e.selected || e.order); $('.add').hidden = !!(e.selected || e.order || e.main);  // photos go into a tab
@@ -475,6 +526,7 @@ $('#save').addEventListener('click', async () => {
     const hidNow = new Set(photoPages.flatMap(e => e.hid)), shownNow = new Set(photoPages.flatMap(e => e.imgs));
     ph.forEach(r => { if (hidNow.has(r.id)) r.hidden = true; else if (shownNow.has(r.id)) delete r.hidden; });  // photography's list is what the archive calls featured
     if (photo) { const on = new Set(cur.photography); ph.forEach(r => { r.featured = on.has(r.id); }); }
+    if (siteDirty) html = editSite(html, site);
     const labText = writeLabels(labJs, lab);
     await write('assets/home/labels.js', labText); await write('data/photos.json', photosJson(ph)); await write('index.html', bumpLabels(html, labText));
     for (const id of gone) for (const p of [`assets/home/${id}.jpg`, `assets/home/t/${id}.jpg`, `assets/archive/t/${id}.jpg`]) await st.remove(p);
@@ -487,5 +539,5 @@ $('#save').addEventListener('click', async () => {
 });
 
 addEventListener('beforeunload', ev => { if (dirty) ev.preventDefault(); });
-$('#page').addEventListener('change', () => draw());
+$('#page').addEventListener('change', () => { siteMode = false; draw(); });
 await load(); draw();

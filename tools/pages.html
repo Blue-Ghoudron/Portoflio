@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Page editor</title>
 <link rel="stylesheet" href="tag.css">
-<link rel="stylesheet" href="pages.css?v=14">
+<link rel="stylesheet" href="pages.css?v=15">
 </head>
 <body>
 <!-- Private tool, linked from nowhere: arrange a page's photos by hand (order, remove, menu photo, featured, add from files).
@@ -27,7 +27,7 @@
 </header>
 <nav class="secbar" aria-label="What to edit">
   <span id="secs" role="group" aria-label="Section"></span>
-  <span role="group" aria-label="Section menus"><button type="button" id="selbtn">Selected work</button><button type="button" id="laybtn">Layout</button></span>
+  <span role="group" aria-label="Section menus"><button type="button" id="selbtn">Selected work</button><button type="button" id="laybtn">Layout</button><button type="button" id="sitebtn">Site text</button></span>
   <select id="page" aria-label="Page"></select>
   <a id="open" href="../" target="_blank" rel="noopener">view ↗</a>
 </nav>
@@ -38,6 +38,7 @@
   <div class="sizes" role="group" aria-label="Tile size"><button type="button" data-sz="s">S</button><button type="button" data-sz="m" aria-pressed="true">M</button><button type="button" data-sz="l">L</button></div>
 </div>
 <ol class="tiles" aria-label="Photos of this page, in order"></ol>
+<section id="siteform" class="siteform" hidden aria-label="Site text"></section>
 <dialog id="newdlg" aria-labelledby="newh"><form method="dialog" id="newform">
   <h2 id="newh">New page</h2>
   <label>section <select id="nsec"></select></label>
@@ -76,6 +77,6 @@
   </div>
   <div class="pv-stage"><button type="button" id="pv-p" aria-label="Previous">←</button><img id="pv-img" alt=""><button type="button" id="pv-n" aria-label="Next">→</button></div>
 </dialog>
-<script type="module" src="pages.js?v=16"></script>
+<script type="module" src="pages.js?v=17"></script>
 </body>
 </html>

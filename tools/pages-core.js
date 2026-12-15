@@ -187,3 +187,39 @@ export function deleteProject(html, sid, proj){
   lines.splice(starts[k], (starts[k + 1] ?? end) - starts[k]);
   return lines.join('\n');
 }
+
+export const readSite = html => JSON.parse((html.match(/^const SITE = (\{.*\});$/m) || [, '{}'])[1]);
+export const editSite = (html, site) => html.replace(/^const SITE = \{.*\};$/m, 'const SITE = ' + JSON.stringify(site) + ';');
+
+export function renameSection(html, sid, name){
+  const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`  {id:'${sid}',`));
+  if (at < 0) throw new Error(`no section ${sid}`);
+  lines[at] = lines[at].replace(/\bname:(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/, `name:${q(name)}`);
+  return lines.join('\n');
+}
+
+export function renameGroup(html, sid, oldGroup, newGroup){
+  const lines = html.split('\n'), sec = lines.findIndex(l => l.startsWith(`  {id:'${sid}',`));
+  if (sec < 0) throw new Error(`no section ${sid}`);
+  const end = lines.findIndex((l, i) => i > sec && /^  \]\},?$/.test(l));
+  const pat = new RegExp(`\\bgroup:${q(oldGroup).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+  for (let i = sec + 1; i < end; i++) {
+    if (lines[i].startsWith('    {id:')) lines[i] = lines[i].replace(pat, `group:${q(newGroup)}`);
+  }
+  return lines.join('\n');
+}
+
+export function renameCat(html, proj, oldName, newName){
+  const lines = html.split('\n'), at = lines.findIndex(l => l.startsWith(`    {id:'${proj}',`));
+  if (at < 0) throw new Error(`no WORK line for ${proj}`);
+  const end = lines.findIndex((l, i) => i > at && l.endsWith(']}]},'));
+  const stop = end < 0 ? at : end;
+  const oldKey = `{name:${q(oldName)},`;
+  for (let i = at; i <= stop; i++) {
+    if (lines[i].includes(oldKey)) {
+      lines[i] = lines[i].replace(oldKey, `{name:${q(newName)},`);
+      return lines.join('\n');
+    }
+  }
+  throw new Error(`no category ${oldName} in ${proj}`);
+}
