@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Real pages only: #photography etc. live inside index.html, Google ignores what follows # -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/assets/boulevard/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/assets/boulevard/Movement/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/assets/boulevard/Band/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/assets/boulevard/Faces/</loc></url>
+</urlset>
