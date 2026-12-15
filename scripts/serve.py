@@ -1,7 +1,7 @@
 """Local server for the site and its tools. Serves the folder like `python3 -m http.server`, and lets
 tools/pages.html and tools/tag.html save into it (Chrome will not let a page pick a folder inside WSL).
 
-    python3 scripts/serve.py [port]        # default 8026, this machine only; then open http://localhost:8026/
+    python3 scripts/serve.py [port]        # this machine only; default port per copy: Portoflio 8026, -claude 8027, -agy 8028
 
 Saving is a PUT / DELETE that must come from this server's own pages (Origin + the X-Skimart-Save header, which
 another site cannot send without a preflight this server never grants), and only onto the files the tools write.
@@ -14,7 +14,8 @@ import sys
 import urllib.parse
 
 ROOT = os.path.abspath(os.environ.get('SKIMART_ROOT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8026
+PORTS = {'Portoflio-claude': 8027, 'Portoflio-agy': 8028}  # main folder: 8026; same map as tests/view.py
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else PORTS.get(os.path.basename(os.path.normpath(ROOT)), 8026)
 WRITABLE = re.compile(r'(index\.html|assets/home/labels\.js|data/(photos|refs)\.json|assets/home/(t/)?[\w-]+\.jpg|assets/archive/t/[\w-]+\.jpg)')
 
 

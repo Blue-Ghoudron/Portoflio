@@ -7,10 +7,10 @@ SKIMART portfolio (Ghoujlami Mohamed, photographer / visual artist, Casablanca):
 ## Run and test
 
 ```bash
-python3 scripts/serve.py [port]    # from the repo root (same as `python3 -m http.server`, plus saving for tools/)
+python3 scripts/serve.py [port]    # from the repo root (same as `python3 -m http.server`, plus saving for tools/); no port = this copy's own port
 ```
 
-One port per copy, so copies never clash: `Portoflio` 8026, `Portoflio-claude` 8027, `Portoflio-agy` 8028. `tests/view.py` and `tests/visual.py` use their copy's port by themselves.
+One port per copy, so copies never clash: `Portoflio` 8026, `Portoflio-claude` 8027, `Portoflio-agy` 8028. `scripts/serve.py`, `tests/view.py` and `tests/visual.py` pick their copy's port by themselves.
 
 Always serve over http, not `file://`: the homepage reads the L'Boulevard iframe's document to sync themes, and browsers block that on `file://`.
 
