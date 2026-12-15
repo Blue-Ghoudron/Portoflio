@@ -1,0 +1,153 @@
+#skm-edit-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(18, 18, 20, 0.94);
+  color: #f4f4f2;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  font: 500 12px/1.2 ui-sans-serif, system-ui, -apple-system, sans-serif;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(8px);
+}
+
+#skm-edit-bar.in-frame {
+  right: auto;
+  left: 16px;
+}
+
+#skm-edit-bar button,
+#skm-edit-bar a {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f2;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#skm-edit-bar button:hover,
+#skm-edit-bar a:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#skm-edit-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#skm-edit-bar #skm-toggle[aria-pressed="true"] {
+  background: #d97757;
+  border-color: #d97757;
+  color: #fff;
+}
+
+#skm-edit-bar #skm-save {
+  background: #2f855a;
+  border-color: #2f855a;
+  color: #fff;
+}
+
+#skm-edit-bar #skm-save:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+#skm-status {
+  color: #cbd5e1;
+  font-size: 11px;
+  padding: 0 4px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#skm-status.err {
+  color: #fca5a5;
+}
+
+body.skm-edit-on [data-skm-editable] {
+  outline: 1px dashed rgba(217, 119, 87, 0.65);
+  outline-offset: 4px;
+  border-radius: 3px;
+  cursor: text;
+  min-height: 1em;
+}
+
+body.skm-edit-on [data-skm-editable]:hover {
+  outline-color: #d97757;
+}
+
+body.skm-edit-on [data-skm-editable]:focus {
+  outline: 2px solid #d97757;
+  background: rgba(217, 119, 87, 0.08);
+}
+
+body.skm-edit-on figure {
+  position: relative;
+}
+
+.skm-fig-bar {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(18, 18, 20, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+body.skm-edit-on figure:hover .skm-fig-bar,
+body.skm-edit-on figure:focus-within .skm-fig-bar {
+  display: flex;
+}
+
+.skm-fig-bar button {
+  appearance: none;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font: 500 11px/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.skm-fig-bar button:hover {
+  background: #d97757;
+}
+
+.skm-add-bio {
+  display: none;
+  margin: -6px 0 18px;
+  padding: 5px 12px;
+  border: 1px dashed rgba(217, 119, 87, 0.7);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  font: 500 12px/1.2 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+body.skm-edit-on .skm-add-bio {
+  display: inline-block;
+}
+
+.skm-add-bio:hover {
+  opacity: 1;
+  background: rgba(217, 119, 87, 0.12);
+}
