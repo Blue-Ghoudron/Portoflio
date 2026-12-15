@@ -310,10 +310,10 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .sel{margin-top:clamp(72px,10vw,140px);padding-top:28px;border-top:1px solid var(--line)}
   .home .sel:first-of-type{margin-top:0;padding-top:0;border-top:0}
   .sel-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:28px}
-  .sel .grp{margin:clamp(40px,5vw,64px) 0 16px;font:400 clamp(18px,1.6vw,22px)/1.1 Archivo,system-ui,sans-serif;text-transform:uppercase;color:var(--mute)}  /* same look as the side panel's groups */
-  .sel .grp:first-of-type{margin-top:0}
-  .sel .grp .n{color:var(--dim);font:400 11px/1 "IBM Plex Mono",monospace;letter-spacing:.05em;margin-left:8px;vertical-align:super}
-  .sel .lbv-feat{margin:24px 0 0}
+  .grp{margin:clamp(40px,5vw,64px) 0 16px;font:400 clamp(18px,1.6vw,22px)/1.1 Archivo,system-ui,sans-serif;text-transform:uppercase;color:var(--mute)}  /* same look as the side panel's groups */
+  .grp:first-of-type{margin-top:0}
+  .grp .n{color:var(--dim);font:400 11px/1 "IBM Plex Mono",monospace;letter-spacing:.05em;margin-left:8px;vertical-align:super}
+  .grp ~ .lbv-feat{margin:24px 0 0}
   .sel h2{font-weight:400;font-size:clamp(30px,3.4vw,48px);line-height:1;letter-spacing:-.02em;margin:0}
   .sel .all{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:4px;transition:color .2s,border-color .2s}
   .sel h2 a{transition:color .2s}
@@ -540,7 +540,7 @@ const justifyGrid = g => {
   if (W < 40) return;
   g._jw = W;
   const gap = parseFloat(getComputedStyle(g).getPropertyValue('--g')) || 14;
-  const poster = g.matches('.poster'), one = 'group' in g.dataset;  // home rows (photography groups, design / workshop projects): one lower row, the photos that don't fit are hidden
+  const poster = g.matches('.poster'), one = g.matches('.pre[data-group]');  // home rows (photography groups, design / workshop projects): one lower row, the photos that don't fit are hidden
   figs.forEach(f => f.style.display = '');
   const targetH = one ? (W >= 900 ? 220 : W >= 540 ? 180 : 150) : poster ? (W >= 900 ? 340 : W >= 540 ? 270 : 210) : (W >= 900 ? 300 : W >= 540 ? 230 : 175);
   const items = figs.map(fig => {
@@ -643,13 +643,14 @@ const sectionList = sec => {
 const fill = (g, list, max) => {
   const caps = !g.matches('.poster');  // Selected work, here and on the home page, numbers its photos and gives their settings, like a project page
   g.innerHTML = list.slice(0, max).map((p, i) => `<figure data-zoom data-cam="${p.cam}" data-from-href="#${p.href}" data-from-label="${p.label}"${p.mat ? ' data-mat' : ''}${pix(p.full)} tabindex="0" role="button" aria-label="Enlarge ${p.alt}"><img src="${p.thumb}" data-full="${p.full}" onerror="this.onerror=null;this.src=this.dataset.full"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} alt="${p.alt}" loading="lazy" decoding="async">${caps ? cap(i, p.cam) : ''}</figure>`).join('');
-  if (max === Infinity && list.length >= 15 && !g.parentElement.querySelector('.totop')) g.insertAdjacentHTML('afterend', toTop(list.length));
+  const rows = g.dataset.group ? g.parentElement.querySelectorAll(':scope>.grid') : [g], n = g.dataset.group ? g.parentElement.querySelectorAll(':scope>.grid figure').length : list.length;  // row pages: one button after the last row
+  if (max === Infinity && n >= 15 && !g.parentElement.querySelector('.totop')) rows[rows.length - 1].insertAdjacentHTML('afterend', toTop(n));
   settle();
 };
 // home rows, as in the side panel: one per group (photography), else one per project (design, workshops)
 const rowOf = (sec, href) => { const p = sec.projects.find(q => q.id === href.split('/')[1]) || {}; return p.group || p.id; };
-const homeRows = sec => [...new Set(sec.projects.map(p => p.group || p.id))].map(g => { const ps = sec.projects.filter(p => (p.group || p.id) === g), label = ps[0].group || ps[0].name;
-  return `<h3 class="grp">${esc(label)}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}</h3><div class="grid pre jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
+const homeRows = (sec, pre = true) => [...new Set(sec.projects.map(p => p.group || p.id))].map(g => { const ps = sec.projects.filter(p => (p.group || p.id) === g), label = ps[0].group || ps[0].name;
+  return `<h3 class="grp">${esc(label)}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}</h3><div class="grid${pre ? ' pre' : ''} jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
 const preview = (g, sid, max = Infinity, grp) => { const sec = WORK.find(x => x.id === sid), only = l => l.filter(p => !grp || rowOf(sec, p.href) === grp);
   return sid === 'photography'
     ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, only(picks(d)), max)).catch(() => {})  // isConnected: still on that page
@@ -814,8 +815,8 @@ function render(){
       : sec.projects.map(q => q.name).join(' · ');
     const strip = metaStrip([['View', 'Selected work'], ['Projects', String(sec.projects.length)], [sid === 'photography' ? 'Groups' : 'Scope', scope]]);
     const idx = projectIndex(sec.projects.map(q => [sec, q]), `${sec.name} index`);
-    view.innerHTML = `<section class="proj"><h2>${sec.name}</h2>${strip}<div class="tools"><p class="hint"><b>⤢</b> click any ${posters ? 'poster' : 'photo'} to enlarge</p>${posters ? '' : VT}</div><div class="grid jrows${posters ? ' poster' : ''}"></div>${idx}</section>`;
-    preview(view.querySelector('.grid'), sid);
+    view.innerHTML = `<section class="proj"><h2>${sec.name}</h2>${strip}<div class="tools"><p class="hint"><b>⤢</b> click any ${posters ? 'poster' : 'photo'} to enlarge</p>${posters ? '' : VT}</div>${homeRows(sec, false)}${idx}</section>`;
+    view.querySelectorAll('.grid').forEach(g => preview(g, sid, Infinity, g.dataset.group));
     setMenu(false);
   } else if (!p) {
     document.title = `${SITE.brand} — ${SITE.tagline}`;
