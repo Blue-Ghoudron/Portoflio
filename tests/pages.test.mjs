@@ -67,6 +67,12 @@ test('archive records: removed, added, renumbered, featured; tags kept', () => {
   assert.deepEqual([n.alt, n.year, n.date, n.thumb, n.w], ['X, photo 1', 2026, '2026-03-21', 'assets/archive/t/n.jpg', 600]);
 });
 
+test('archive records: a written alt survives renaming and reordering', () => {
+  const photos = [{id: 'a', alt: 'Drummer under red light', featured: false}, {id: 'b', alt: 'X, photo 1', featured: false}];
+  const out = editPhotos(photos, {name: 'Y', ids: ['b', 'a']});
+  assert.deepEqual(out.map(r => r.alt), ['Drummer under red light', 'Y, photo 1']);
+});
+
 test('new ids come from the file name and never clash', () => {
   const taken = new Set(['soualem-9173']);
   assert.equal(newId('soualem', 'IMG_9174.JPG', taken), 'soualem-9174');

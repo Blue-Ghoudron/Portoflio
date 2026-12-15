@@ -209,7 +209,7 @@ def main():
                  'discipline': 'photography', 'genres': [], 'locationId': None, 'cityId': None, 'year': None, 'date': None,
                  'eventIds': [], 'artistIds': [], 'clientId': None, 'featured': False, 'alt': ''}
             recs.append(r)
-        r['alt'] = f'{name}, photo {n}'
+        if not r['alt'] or re.search(r', photo \d+$', r['alt']): r['alt'] = f'{name}, photo {n}'  # a written description stays
         if p['date'] and not r['date']: r['date'], r['year'] = p['date'], int(p['date'][:4])
         if city and not r['cityId']: r['cityId'] = city
     with open(os.path.join(dp, 'photos.json'), 'w', encoding='utf-8') as f:

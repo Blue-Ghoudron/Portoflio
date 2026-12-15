@@ -55,7 +55,7 @@ export function editPhotos(photos, {name, ids, removed = [], added = {}, feature
       out.push(r); by.set(id, r);
     }
     if (!r) return;
-    r.alt = `${name}, photo ${n + 1}`;
+    if (!r.alt || /, photo \d+$/.test(r.alt)) r.alt = `${name}, photo ${n + 1}`;  // a written description stays; only the generic one is renumbered
     if (id in featured) r.featured = featured[id];
   });
   return out;
