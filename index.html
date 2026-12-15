@@ -211,7 +211,13 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   .lb .stage.z{cursor:zoom-out}
   /* viewfinder corner marks */
   .lb .vf{--c:rgba(239,236,230,.45);position:absolute;z-index:1;pointer-events:none;background:linear-gradient(var(--c),var(--c)) 0 0/18px 1px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/1px 18px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/18px 1px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/1px 18px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/18px 1px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/1px 18px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/18px 1px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/1px 18px no-repeat}
-  .lb .stage.z .vf{opacity:0}
+  .lb .stage.z .vf,.lb .stage.z .hud{opacity:0}
+  /* Darkroom HUD inside the viewfinder: REC timecode, frame count, exposure readout, meter */
+  .lb .hud{position:absolute;z-index:1;pointer-events:none;font:400 10px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-shadow:0 0 6px rgba(0,0,0,.9);transition:opacity .2s}
+  .lb .hud>*{position:absolute;padding:14px 16px;white-space:nowrap}
+  .lb .hud .tl{left:0;top:0}.lb .hud .tr{right:0;top:0}.lb .hud .bl{left:0;bottom:0}.lb .hud .br{right:0;bottom:0}
+  .lb .hud .meter{color:var(--mute)}.lb .hud .meter b{color:var(--sig);font-weight:400}
+  @media (max-width:820px){.lb .hud .meter{display:none}}
   .lb .rec,#lb-k{color:var(--sig);font-weight:400}.lb .rec::before{content:"●";margin-right:6px}
   @media (prefers-reduced-motion:no-preference){.lb .rec::before{animation:blink 1.2s steps(1) infinite}}
   @keyframes blink{50%{opacity:0}}
@@ -405,8 +411,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <header><span id="lb-t"></span><button class="x" id="lb-x" aria-label="Close">×</button></header>
-  <div class="stage" id="lb-s"><button class="nav prev" id="lb-p" aria-label="Previous photo">←</button><img id="lb-i" alt=""><i class="vf" id="lb-vf" aria-hidden="true"></i><button class="nav next" id="lb-n" aria-label="Next photo">→</button></div>
-  <footer><span class="rec" aria-hidden="true">REC</span><b id="lb-k"></b><span id="lb-c"></span> <a id="lb-from" hidden></a></footer>
+  <div class="stage" id="lb-s"><button class="nav prev" id="lb-p" aria-label="Previous photo">←</button><img id="lb-i" alt=""><i class="vf" id="lb-vf" aria-hidden="true"></i><div class="hud" id="lb-hud"><span class="tl" aria-hidden="true"><span class="rec">REC</span> <span id="lb-tc">00:00:00</span></span><b class="tr" id="lb-k"></b><span class="bl" id="lb-ex"></span><span class="br meter" aria-hidden="true">−2 · · −1 · · <b>0</b> · · +1 · · +2</span></div><button class="nav next" id="lb-n" aria-label="Next photo">→</button></div>
+  <footer><span id="lb-c"></span> <a id="lb-from" hidden></a></footer>
 </div>
 
 <script src="assets/home/labels.js?v=a0bcf00b"></script>
@@ -947,19 +953,27 @@ const show = i => { at = (i + set.length) % set.length; lbs.classList.remove('z'
   document.getElementById('lb-t').textContent = fig.dataset.fromLabel || title;  // the photo's own page names it, once
   const n4 = n => String(n).padStart(4, '0');
   document.getElementById('lb-k').textContent = `${n4(at + 1)} / ${n4(set.length)}`;
-  document.getElementById('lb-c').textContent = cam ? '· ' + cam : ''; };
+  const parts = cam ? cam.split(' · ') : [], expo = parts.filter(x => /\d s$|^f\/|^ISO/.test(x));  // "1/160 s", "f/2", "ISO 320"
+  document.getElementById('lb-ex').textContent = expo.map(x => x.replace(/ s$/, '').replace('f/', 'F')).join('  ');
+  document.getElementById('lb-c').textContent = parts.filter(x => !expo.includes(x)).join(' · '); };
 // the title starts where the photo does (offsetLeft ignores the zoom and opening transforms; the header has 20 px padding)
 const place = () => { document.getElementById('lb-t').style.marginLeft = Math.max(0, lbi.offsetLeft - 20) + 'px';
   // viewfinder marks 10 px outside the visible photo (L'Boulevard prints: inside their hidden 44 px mat)
   const m = set[at]?.parentElement.hasAttribute('data-mat') && lbi.naturalWidth ? 44 * lbi.offsetWidth / lbi.naturalWidth : 0, o = 10 - m;
-  Object.assign(document.getElementById('lb-vf').style, {left: lbi.offsetLeft - o + 'px', top: lbi.offsetTop - o + 'px', width: lbi.offsetWidth + 2 * o + 'px', height: lbi.offsetHeight + 2 * o + 'px'}); };
+  const box = {left: lbi.offsetLeft - o + 'px', top: lbi.offsetTop - o + 'px', width: lbi.offsetWidth + 2 * o + 'px', height: lbi.offsetHeight + 2 * o + 'px'};
+  Object.assign(document.getElementById('lb-vf').style, box); Object.assign(document.getElementById('lb-hud').style, box); };
+// REC timecode: counts while the viewer is open
+let tcTimer = 0;
+const tc = on => { clearInterval(tcTimer); if (!on) return; const t0 = Date.now(), el = document.getElementById('lb-tc');
+  const tick = () => { const s = Math.floor((Date.now() - t0) / 1000); el.textContent = [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':'); };
+  tick(); tcTimer = setInterval(tick, 1000); };
 lbi.addEventListener('load', place); addEventListener('resize', () => lb.classList.contains('on') && place());
 // the home intro photo is a set of its own
 const openLb = fig => { const box = fig.closest('.intro, section') || view; last = fig; set = [...box.querySelectorAll('[data-zoom] img')];
   title = (box.querySelector('h2') || view.querySelector('h2') || {}).textContent || 'SKIMART';
   document.getElementById('side').inert = view.inert = true;
-  lb.classList.add('on'); document.body.style.overflow = 'hidden'; show(set.indexOf(fig.querySelector('img'))); place(); document.getElementById('lb-x').focus(); };
-const closeLb = () => { document.getElementById('side').inert = view.inert = false; lb.classList.remove('on'); document.body.style.overflow = ''; last && last.focus(); };
+  lb.classList.add('on'); document.body.style.overflow = 'hidden'; show(set.indexOf(fig.querySelector('img'))); place(); tc(true); document.getElementById('lb-x').focus(); };
+const closeLb = () => { tc(false); document.getElementById('side').inert = view.inert = false; lb.classList.remove('on'); document.body.style.overflow = ''; last && last.focus(); };
 view.addEventListener('click', e => { const f = e.target.closest('[data-zoom]'); if (f) openLb(f); });
 view.addEventListener('keydown', e => { const f = e.target.closest('[data-zoom]'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLb(f); } });
 document.getElementById('lb-x').onclick = closeLb;
