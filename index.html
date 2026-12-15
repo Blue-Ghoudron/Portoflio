@@ -594,6 +594,15 @@ const justifyGrid = g => {
 const moreLabel = g => { const b = g.nextElementSibling; if (!b || !b.matches('.more')) return;
   const open = g.classList.contains('open'), n = g.querySelectorAll(':scope>figure[style*="display: none"]').length;
   b.hidden = !open && !n; b.setAttribute('aria-expanded', open); b.textContent = open ? 'view less' : `view more · ${n}`; };
+// row titles type themselves in once, the first time they scroll into view (after Darkroom Photo's text scramble)
+const scrObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; scrObs.unobserve(e.target); scramble(e.target); }), {rootMargin: '0px 0px -10% 0px'});
+const scramble = el => {
+  const end = el.textContent, abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#_', t0 = performance.now(), dur = 520;
+  const step = now => { const k = Math.min(1, (now - t0) / dur), done = Math.floor(k * end.length);
+    el.textContent = end.slice(0, done) + [...end.slice(done)].map(c => c === ' ' ? ' ' : abc[Math.random() * abc.length | 0]).join('');
+    if (k < 1) requestAnimationFrame(step); else el.textContent = end; };
+  requestAnimationFrame(step);
+};
 const jPending = new Set();
 const scheduleJustify = g => {
   if (!g || jPending.has(g)) return;
@@ -624,7 +633,7 @@ view.addEventListener('click', e => {
   document.documentElement.style.setProperty('--pix', `url(${c.toDataURL()})`); }
 let nextIn = 0;
 const reveal = i => { const now = performance.now(), t = Math.max(now, nextIn); nextIn = t + (reducedMotion() ? 0 : 90); setTimeout(() => i.classList.add('in'), t - now); };
-const settle = () => { vtSync(); view.querySelectorAll('img').forEach(i => {
+const settle = () => { vtSync(); if (!reducedMotion()) view.querySelectorAll('.scr:not([data-s])').forEach(el => { el.dataset.s = 1; scrObs.observe(el); }); view.querySelectorAll('img').forEach(i => {
     const done = () => {
       if (i._in) return; i._in = 1;  // once: settle() runs again as each grid fills, and a photo already shown must not queue again
       reveal(i);
@@ -666,7 +675,8 @@ const fill = (g, list, max) => {
 // home rows, as in the side panel: one per group (photography), else one per project (design, workshops)
 const rowOf = (sec, href) => { const p = sec.projects.find(q => q.id === href.split('/')[1]) || {}; return p.group || p.id; };
 const homeRows = (sec, pre = true) => [...new Set(sec.projects.map(p => p.group || p.id))].map(g => { const ps = sec.projects.filter(p => (p.group || p.id) === g), label = ps[0].group || ps[0].name;
-  return `<h3 class="grp">${pre ? `<button class="grp-b" type="button">${esc(label)}</button>` : esc(label)}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}</h3><div class="grid${pre ? ' pre' : ''} jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${pre ? '<button class="more mono" type="button" aria-expanded="false" hidden></button>' : ''}${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
+  const t = `<span class="vh">${esc(label)}</span><span class="scr" aria-hidden="true">${esc(label)}</span>`;  // screen readers get the plain name, never the scramble
+  return `<h3 class="grp">${pre ? `<button class="grp-b" type="button">${t}</button>` : t}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}</h3><div class="grid${pre ? ' pre' : ''} jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${pre ? '<button class="more mono" type="button" aria-expanded="false" hidden></button>' : ''}${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle">${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
 const preview = (g, sid, max = Infinity, grp) => { const sec = WORK.find(x => x.id === sid), only = l => l.filter(p => !grp || rowOf(sec, p.href) === grp);
   return sid === 'photography'
     ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, only(picks(d)), max)).catch(() => {})  // isConnected: still on that page
