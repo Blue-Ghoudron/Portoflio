@@ -2,7 +2,7 @@
  {
   "id": "connection",
   "title": "Connection",
-  "href": "#photography/boulevard/Band",
+  "href": "photography/boulevard/#Band",
   "photoIds": [
    "lbv-band-frame-03",
    "lbv-band-frame-02",
@@ -26,7 +26,7 @@
  {
   "id": "movement",
   "title": "Movement",
-  "href": "#photography/boulevard/Movement",
+  "href": "photography/boulevard/#Movement",
   "photoIds": [
    "lbv-movement-mov-25-9206",
    "lbv-movement-mov-25-9205",
@@ -47,7 +47,7 @@
  {
   "id": "faces-and-eyes",
   "title": "Faces and Eyes",
-  "href": "#photography/boulevard/Faces",
+  "href": "photography/boulevard/#Faces",
   "photoIds": [
    "lbv-faces-fac-25-9304",
    "lbv-faces-fac-25-9146",

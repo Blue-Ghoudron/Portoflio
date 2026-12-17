@@ -1,4 +1,4 @@
-// Archive view (#photography/archive): filters above the photos (spec, layout A). The filter logic is in core.js;
+// Archive view (photography/archive/): filters above the photos (spec, layout A). The filter logic is in core.js;
 // this file only draws it and keeps the address in step. index.html's router calls showArchive().
 import { FIELDS, emptyState, applyFilters, computeOptions, changeGenre, parseQuery, serializeQuery, validate } from './core.js';
 
@@ -24,14 +24,14 @@ function origins(d, work, tabId){
   const m = new Map();
   for (const s of d.series) for (const id of s.photoIds) m.set(id, {label: s.title, href: s.href});
   for (const sec of work) for (const p of sec.projects) for (const c of p.cats || [p]) for (const id of c.imgs || [])  // a tab's photos name their tab, as picks() in index.html
-    m.set(id, {label: c.name, href: `#${sec.id}/${p.id}` + (p.cats ? '/' + tabId(c.name) : '')});
+    m.set(id, {label: c.name, href: `${sec.id}/${p.id}/` + (p.cats ? '#' + tabId(c.name) : '')});
   return m;
 }
 
 export async function showArchive(v, query, work, after, layout = '', tabId){
   view = v; settle = after || settle; tools = layout;
   const d = await load();
-  if (!location.hash.startsWith('#photography/archive')) return;  // the visitor left while the data was loading
+  if (!location.pathname.endsWith('/photography/archive/')) return;  // the visitor left while the data was loading
   from ||= origins(d, work, tabId);
   state = parseQuery(query, d);
   draw(d);
@@ -75,7 +75,7 @@ function draw(d){
 function commit(next, focus){
   const push = next.genre !== state.genre, q = serializeQuery(next);
   state = next;
-  history[push ? 'pushState' : 'replaceState'](null, '', '#photography/archive' + (q ? '?' + q : ''));
+  history[push ? 'pushState' : 'replaceState'](null, '', 'photography/archive/' + (q ? '?' + q : ''));
   // focus goes to the first of the given places that still exists after the redraw, never to <body>
   data.then(d => { draw(d); (focus + '|.archive h2').split('|').map(f => view.querySelector(f)).find(Boolean).focus(); });
 }

@@ -73,7 +73,9 @@ function setEditMode(on) {
 toggleBtn.addEventListener('click', () => setEditMode(!editOn));
 
 function getRoute() {
-  const parts = location.hash.slice(1).split('/').filter(Boolean);
+  // clean addresses: photography/gnawa/#qamoum -> photography, gnawa, qamoum (relative to the <base>, the site root)
+  const rel = location.pathname.slice(new URL('./', document.baseURI).pathname.length).replace(/(^|\/)index\.html$/, '');
+  const parts = [...rel.split('/'), decodeURIComponent(location.hash.slice(1))].filter(Boolean);
   return { sid: parts[0] || '', pid: parts[1] || '', room: parts[2] || '' };
 }
 
@@ -604,7 +606,7 @@ const scheduleScan = () => {
   scanTimer = setTimeout(scan, 40);
 };
 
-window.addEventListener('hashchange', scheduleScan);
+window.addEventListener('popstate', scheduleScan);
 const viewRoot = document.getElementById('view') || document.body;
 new MutationObserver(scheduleScan).observe(viewRoot, { childList: true, subtree: true });
 

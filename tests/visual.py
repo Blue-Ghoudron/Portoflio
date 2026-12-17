@@ -19,9 +19,9 @@ ROOT = Path(__file__).resolve().parent
 APPROVED, OUT = ROOT / "visual", ROOT / "out" / "visual"
 PAGES = {
     "home": "#",
-    "jazz": "#photography/concerts/jazz",
-    "archive": "#photography/archive",
-    "about": "#about",
+    "jazz": "photography/concerts/#jazz",
+    "archive": "photography/archive/",
+    "about": "about/",
     "connection": "assets/boulevard/Band/index.html",
 }
 SIZES = {1440: 900, 390: 844}

@@ -1,7 +1,7 @@
 // Real pages for Google (spec docs/specs/2026-12-17-real-pages-for-google.md): Google ignores the part after '#',
-// so each view of index.html also gets a real address: about/, <section>/, <section>/<project>/.
-// Each page is a copy of index.html with its own title and meta tags; a <base> keeps every file loading,
-// and the first script adds the view's '#' route, so the visitor sees the normal site on that view.
+// so each view of index.html also gets a real address: about/, <section>/, <section>/<project>/, the archive and L'Boulevard.
+// Each page is a copy of index.html with its own title and meta tags and a deeper <base>; the router reads the address
+// (clean addresses, docs/specs/2026-12-17-clean-addresses.md), so reloads and shared links open the same view.
 //   node scripts/static_pages.mjs            rewrites the pages + sitemap.xml (rerun after any index.html change)
 //   node scripts/static_pages.mjs --check    exit 1 if a page or the sitemap is out of date (tests/static_pages.test.mjs)
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
@@ -25,10 +25,15 @@ export function data(html) {
 export function views({site, work}) {
   const who = 'Mohamed Ghoujlami (SKIMART)', where = 'Casablanca, Morocco';
   const kind = {photography: 'Photographs', workshops: 'Workshop photographs'};
-  const out = [{route: 'about', title: `About · ${who}`, desc: site.aboutBio}];
+  const out = [{route: 'about', title: `${site.aboutHeading} · ${who}`, desc: site.aboutBio}];  // titles: the same rule as render() in index.html
   for (const sec of work) {
-    const ps = sec.projects.filter(p => !p.boulevard);  // L'Boulevard has its own real pages
+    const ps = sec.projects.filter(p => !p.boulevard);
     out.push({route: sec.id, title: `${sec.name} · ${who}`, desc: `${sec.name} by ${who}, ${where}: ${sec.projects.map(p => p.name).join(', ')}.`});
+    for (const p of sec.projects.filter(p => p.boulevard))  // for reloads only: Google gets the exhibition's own pages (assets/boulevard/)
+      out.push({route: `${sec.id}/${p.id}`, title: `${p.name} — ${sec.name} · ${who}`, desc: `${site.lbvTitle} · ${site.lbvMeta}. Exhibition by ${who}.`,
+        canonical: 'assets/boulevard/', sitemap: false});
+    if (sec.id === 'photography') out.push({route: 'photography/archive', title: `Archive — Photography · ${who}`,
+      desc: `Every photograph by ${who}, ${where}, by genre, place, year and event.`});
     for (const p of ps) {
       const info = (p.info || '').split(' · ').filter(x => x && x !== p.name).join(' · ');  // say each fact once
       const tabs = p.cats && !p.cats.some(c => info.includes(c.name)) ? ` (${p.cats.map(c => c.name).join(', ')})` : '';
@@ -43,10 +48,9 @@ export function views({site, work}) {
 const swap = (html, re, to) => { if (!re.test(html)) throw new Error('index.html has no ' + re); return html.replace(re, typeof to === 'function' ? to : () => to); };  // () =>: a '$' in a title stays a '$'
 
 export function page(html, url, v) {
-  const depth = v.route.split('/').length, href = url + v.route + '/', d = esc(v.desc), t = esc(v.title);
+  const depth = v.route.split('/').length, href = url + (v.canonical || v.route + '/'), d = esc(v.desc), t = esc(v.title);
   html = swap(html, /^<!DOCTYPE html>\n/, `<!DOCTYPE html>\n${NOTE}\n`);
-  html = swap(html, /<meta charset="utf-8">\n/, `<meta charset="utf-8">\n<base href="${'../'.repeat(depth)}">\n` +
-    `<script>if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#${v.route}');</script>\n`);
+  html = swap(html, /<base href="\.\/">/, `<base href="${'../'.repeat(depth)}">`);
   html = swap(html, /<title>[^<]*<\/title>/, `<title>${t}</title>`);
   html = swap(html, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${d}">`);
   for (const k of ['og:title', 'twitter:title']) html = swap(html, new RegExp(`(<meta (?:property|name)="${k}" content=")[^"]*`), (m, a) => a + t);
@@ -56,7 +60,7 @@ export function page(html, url, v) {
 }
 
 export function sitemap(url, vs) {
-  const locs = ['', ...vs.map(v => v.route + '/'), ...LBV].map(p => `  <url><loc>${url}${p}</loc></url>`);
+  const locs = ['', ...vs.filter(v => v.sitemap !== false).map(v => v.route + '/'), ...LBV].map(p => `  <url><loc>${url}${p}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Made by scripts/static_pages.mjs: do not edit, rerun the script. -->\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs.join('\n')}\n</urlset>\n`;
 }

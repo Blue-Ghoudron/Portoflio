@@ -17,7 +17,7 @@ test('real pages and sitemap are up to date with index.html', () => {
 test('a page opens its view and points Google at itself', () => {
   const s = build()['photography/gnawa/index.html'];
   assert.match(s, /<base href="\.\.\/\.\.\/">/);
-  assert.match(s, /'#photography\/gnawa'\);<\/script>/);
+  assert.doesNotMatch(s, /<script>if \(!location.hash\)/);  // no # route added: the router reads the address itself
   assert.match(s, /<link rel="canonical" href="https:\/\/blue-ghoudron\.github\.io\/Portoflio\/photography\/gnawa\/">/);
   assert.match(s, /<title>Gnawa — Photography · Mohamed Ghoujlami \(SKIMART\)<\/title>/);
 });

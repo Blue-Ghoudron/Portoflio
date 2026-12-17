@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 N = len([r for r in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'photos.json'), encoding='utf-8')) if not r.get('hidden')])  # real total, without photos hidden in the page editor
 B = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8031/').rstrip('/') + '/'
-A = B + 'index.html#photography/archive'
+A = B + 'photography/archive/'
 FX = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'fa')
 
 fails = []
@@ -76,17 +76,17 @@ with sync_playwright() as p:
     ok(not pg.query_selector('details.fa-dd[data-field=city]'), 'AC8 one-choice city hidden')
     ok(not pg.query_selector('.fa-dd .n:text-is("(0)")'), 'AC8 no zero options')
     tick(pg, 'year', '2026'); count(pg, 2, 'AC3 year narrows')
-    ok(pg.url.endswith('#photography/archive?genre=concert&location=american-arts-center&year=2026'), f'AC7 address {pg.url}')
+    ok(pg.url.endswith('photography/archive/?genre=concert&location=american-arts-center&year=2026'), f'AC7 address {pg.url}')
     pg.click('[data-genre=music]'); pg.click('[data-genre=festival]'); count(pg, 2, 'AC4 genre change')
     ok(not pg.query_selector('.fa-chip[data-value=american-arts-center]'), 'AC4 zero-match place dropped')
     ok(pg.query_selector('.fa-chip[data-value="2026"]'), 'AC4 matching year kept')
     pg.click('.fa-clear'); count(pg, 12, 'AC5 clear all')
-    ok(pg.url.endswith('#photography/archive'), f'AC5 address {pg.url}')
+    ok(pg.url.endswith('photography/archive/'), f'AC5 address {pg.url}')
     pg.click('[data-genre=music]'); pg.click('[data-genre=festival]')
     ok(pg.query_selector('figure[data-id=test-05]'), 'AC6 series photo in genre results')
     pg.click('figure[data-id=test-05]')
     ok(pg.locator('#lb.on').is_visible(), 'viewer opens')
-    ok((pg.get_attribute('#lb-from', 'href') or '').endswith('#photography/boulevard/Band'), 'AC6 viewer links to its series')
+    ok((pg.get_attribute('#lb-from', 'href') or '').endswith('photography/boulevard/#Band'), 'AC6 viewer links to its series')
     ok('TEST SERIES' in (pg.text_content('#lb-t') or ''), 'AC6 viewer names its series')
     pg.keyboard.press('Escape')
 
@@ -166,7 +166,7 @@ with sync_playwright() as p:
     pg.click('[data-genre=concert]'); count(pg, 5, 'history concert')
     tick(pg, 'location', 'american-arts-center'); tick(pg, 'year', '2026'); count(pg, 2, 'history ticks')
     pg.go_back(); count(pg, 8, 'Back returns to Music')
-    ok(pg.url.endswith('#photography/archive?genre=music'), f'Back address {pg.url}')
+    ok(pg.url.endswith('photography/archive/?genre=music'), f'Back address {pg.url}')
     pg.go_forward(); count(pg, 2, 'Forward restores concert + place + year')
     ok(not pg.errs, f'keyboard/history errors: {pg.errs}')
 

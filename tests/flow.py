@@ -68,8 +68,8 @@ with sync_playwright() as p:
         ok(pg.evaluate('document.documentElement.dataset.theme') != t0, f'{vn} home theme switch')
 
         home(); pg.click('.sel[data-for=photography] .all'); pg.wait_for_selector('main h2')  # the home page's way into the work
-        ok(pg.url.endswith('#photography'), f'{vn} home preview -> {pg.url}')
-        home(); menu(); pg.click('.meta a[href="#about"]'); pg.wait_for_selector('.about')
+        ok(pg.url.endswith('photography/'), f'{vn} home preview -> {pg.url}')
+        home(); menu(); pg.click('.meta a[href="about/"]'); pg.wait_for_selector('.about')
         menu(); pg.click('.logo'); pg.wait_for_selector('.home .sel [data-zoom]')
 
         pg.click('.home [data-zoom]')
@@ -86,17 +86,17 @@ with sync_playwright() as p:
         ok(hidden == 0, f'{vn} {hidden} links in closed menu sections can take focus')
 
         # pf-qsm.28: no page taller than the screen when there is nothing more to show
-        for route in ['', '#photography/boulevard']:
-            pg.goto(B + 'index.html' + route); pg.wait_for_timeout(600)
+        for route in ['', 'photography/boulevard/']:
+            pg.goto(B + route); pg.wait_for_timeout(600)
             extra = pg.evaluate('document.documentElement.scrollHeight - innerHeight')
             if route:  # the home page scrolls on into the photography preview
                 ok(extra <= 0, f'{vn} index.html{route} is {extra}px taller than the screen')
 
-        hrefs = pg.eval_on_selector_all('#work a[href^="#"]', 'as => as.map(a => a.getAttribute("href"))')
+        hrefs = pg.eval_on_selector_all('#work a[href]', 'as => as.map(a => a.getAttribute("href"))')
         ok(len(hrefs) > 0, f'{vn} no menu links found')
         for hr in hrefs:
             home(); menu()
-            pg.click(f'[data-sec="{hr[1:].split("/")[0]}"]>.tog')
+            pg.click(f'[data-sec="{hr.split("/")[0]}"]>.tog')
             a = pg.locator(f'#work a[href="{hr}"]').first
             g = a.locator('xpath=ancestor::li[contains(@class,"gsec")]')
             if g.count() and g.locator(':scope>.tog').count():
@@ -125,22 +125,22 @@ with sync_playwright() as p:
             ok(not pg.locator('#lb.on').count(), f'{vn} {hr} viewer closes')
 
         # the exhibition inside the frame: no inner top bar (the sidebar handles rooms and theme; full screen keeps it), and the sidebar theme switch reaching the frame
-        pg.goto(B + 'index.html#photography/boulevard'); f = pg.frame_locator('.lbv iframe'); f.locator('main.wrap').wait_for(); pg.wait_for_timeout(300)
+        pg.goto(B + 'photography/boulevard/'); f = pg.frame_locator('.lbv iframe'); f.locator('main.wrap').wait_for(); pg.wait_for_timeout(300)
         pg.screenshot(path=f'{OUT}/lbv_frame_{vn}.png')
         ok(f.locator('.top').count() == 1 and not f.locator('.top').is_visible(), f'{vn} inner top bar hidden inside the portfolio')
         # pf-qsm.2: a room opened from the hub's doors is kept in the address, so refresh and shared links reopen it
         for room in ['Movement', 'Band', 'Faces']:
-            pg.goto(B + 'index.html#photography/boulevard')
+            pg.goto(B + 'photography/boulevard/')
             f = pg.frame_locator('.lbv iframe'); f.locator('main.wrap').wait_for()
             f.locator(f'a[href*="{room}/"] >> visible=true').first.click(); pg.wait_for_timeout(600)
-            ok(pg.url.endswith(f'#photography/boulevard/{room}'), f'{vn} room {room} not in address: {pg.url}')
+            ok(pg.url.endswith(f'photography/boulevard/#{room}'), f'{vn} room {room} not in address: {pg.url}')
             pg.reload(); pg.wait_for_timeout(800)
             ok(f'/{room}/index.html' in pg.frames[1].url, f'{vn} refresh in {room} -> {pg.frames[1].url}')
-        for hr in hrefs + ['#about']:
-            pg.goto(B + 'index.html' + hr); pg.reload(); pg.wait_for_timeout(300)
+        for hr in hrefs + ['about/']:
+            pg.goto(B + hr); pg.reload(); pg.wait_for_timeout(300)
             ok(pg.url.endswith(hr) and pg.locator('main section').count() == 1, f'{vn} refresh on {hr}')
 
-        pg.goto(B + 'index.html#photography/boulevard')
+        pg.goto(B + 'photography/boulevard/')
         f = pg.frame_locator('.lbv iframe'); f.locator('main.wrap').wait_for(); pg.wait_for_timeout(300)
         b0 = pg.evaluate('document.body.dataset.lbv')
         menu(); pg.click('#theme'); pg.wait_for_timeout(200)

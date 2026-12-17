@@ -4,7 +4,6 @@
 <head>
 <meta charset="utf-8">
 <base href="../">
-<script>if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#design');</script>
 <!-- Google Tag Manager (not inside the homepage's exhibition frame: that visit is already counted) -->
 <script>if (window.top === window) (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -106,7 +105,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
   @media (hover:hover) and (pointer:fine){
     .meta a:hover,.meta #theme:hover{color:var(--ink)}
     .meta a:hover .ar{color:var(--ink);transform:translate(2px,-2px)}
-    .meta a[href="#about"]:hover .ar{transform:translate(2px,2px)}
+    .meta a[href="about/"]:hover .ar{transform:translate(2px,2px)}
     .meta #theme:hover .tv{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   }
 
@@ -473,16 +472,16 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
 
 <aside id="side">
   <div class="top">
-    <div><a class="logo" href="#" data-site="brand">SKIMART</a></div>
+    <div><a class="logo" href="./" data-site="brand">SKIMART</a></div>
     <button class="fold" id="fold" type="button" aria-controls="navbody"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11"/><path d="M5.5 2.5v11"/><path class="ch" d="M11 5.5 8.5 8l2.5 2.5"/></svg></button>
     <button class="burger" aria-expanded="false" aria-controls="navbody">MENU</button>
   </div>
   <div class="navbody" id="navbody">
     <nav class="meta mono" aria-label="About">
-      <a href="#about"><span data-site="navAbout">about</span><span class="ar" aria-hidden="true">↘</span></a>
+      <a href="about/"><span data-site="navAbout">about</span><span class="ar" aria-hidden="true">↘</span></a>
       <button id="theme" type="button"><span data-site="navTheme">theme</span><span class="tv"></span></button>
     </nav>
-    <a class="fabout" href="#about" data-site="navAbout">about</a>
+    <a class="fabout" href="about/" data-site="navAbout">about</a>
     <h2 class="wh" id="wh" data-site="portfolioHeading">Portfolio</h2>
     <nav id="work" aria-labelledby="wh"></nav>
   </div>
@@ -502,6 +501,14 @@ try{document.documentElement.dataset.theme=localStorage.getItem('skm-theme')||lo
 <script src="assets/home/pix.js?v=1"></script>
 <script>
 const F = f => 'assets/home/' + f + '.jpg';
+// clean addresses (docs/specs/2026-12-17-clean-addresses.md): the route 'photography/gnawa/qamoum' lives at photography/gnawa/#qamoum,
+// 'photography/archive?genre=x' at photography/archive/?genre=x; addresses are relative to the <base>, the site root (frozen at load)
+const ROOT_PATH = new URL('./', document.baseURI).pathname;
+const url = r => { const [path, q] = r.split('?'), [s, p, t] = path.split('/'); return ((s ? s + '/' : '') + (p ? p + '/' : '') + (q ? '?' + q : '') + (t ? '#' + t : '')) || './'; };
+const routeOf = (l = location) => {  // a link or the address -> its route ('?edit=1' is not part of it)
+  const path = l.pathname.slice(ROOT_PATH.length).replace(/(^|\/)index\.html$/, '').replace(/\/$/, ''), t = decodeURIComponent(l.hash.slice(1));
+  return path + (t ? '/' + t : '') + (path === 'photography/archive' ? l.search : '');
+};
 const LBV = "assets/boulevard/";
 // Selected work per section, in order: its home preview and its page (#photography, #design, #workshops); tools/pages.html
 // edits it. Photography: photos ticked "featured" in tools/tag.html follow, else each page's menu photo stands in.
@@ -559,7 +566,7 @@ let no = 0;
 const row = (name, th, extra = '') => `<span class="no">${String(++no).padStart(2, '0')}</span><span class="nm">${name}${extra}</span>${th ? `<img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy">` : '<span class="th"></span>'}<span class="go" aria-hidden="true">↘</span>`;
 const tabId = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');  // #photography/casablanca/sidi-maarouf
 const tab = (href, name, th) => `<li><a class="tab" href="${href}"><span>${name}</span><img class="th" src="assets/home/t/${th}.jpg" alt="" loading="lazy"></a></li>`;  // L'Boulevard's rooms: t/boulevard-<room>.jpg
-const item = (s, p) => `<li${p.cats || p.doors ? ' class="psec"' : ''}><a href="#${s.id}/${p.id}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th === 'none' ? '' : p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a>${p.cats || p.doors ? `<div class="tlist"><div><ul class="tabs">${(p.cats || []).map(c => tab(`#${s.id}/${p.id}/${tabId(c.name)}`, c.name, c.th || c.imgs[0])).join('')}${(p.doors || []).map(([name, dir]) => tab(`#${s.id}/${p.id}/${dir}`, name, `boulevard-${dir.toLowerCase()}`)).join('')}</ul></div></div>` : ''}</li>`;
+const item = (s, p) => `<li${p.cats || p.doors ? ' class="psec"' : ''}><a href="${url(`${s.id}/${p.id}`)}" title="${p.name}"${p.poster ? ' class="pst"' : p.boulevard ? ' class="glink"' : ''}>${row(p.name, p.th === 'none' ? '' : p.th || (p.imgs || p.cats[0].imgs)[0], p.boulevard ? '<span class="ex mono">exhibition</span>' : '')}</a>${p.cats || p.doors ? `<div class="tlist"><div><ul class="tabs">${(p.cats || []).map(c => tab(url(`${s.id}/${p.id}/${tabId(c.name)}`), c.name, c.th || c.imgs[0])).join('')}${(p.doors || []).map(([name, dir]) => tab(url(`${s.id}/${p.id}/${dir}`), name, `boulevard-${dir.toLowerCase()}`)).join('')}</ul></div></div>` : ''}</li>`;
 const toggle = (id, label, n, cls) => `<button class="tog ${cls}" aria-expanded="false" aria-controls="${id}"><span>${label}<span class="n mono">${n}</span></span><span class="pm" aria-hidden="true">+</span></button>`;
 const ARCHIVE_IN_MENU = false;  // the archive still works at #photography/archive; true puts its row back in the menu
 nav.innerHTML = WORK.map(s => {
@@ -570,8 +577,8 @@ nav.innerHTML = WORK.map(s => {
   }).join('') : s.projects.map(p => item(s, p)).join('');
   // every photograph in one filterable view (assets/archive/), above the photography groups
   // every section opens on its selected work; the archive row (photography) is off for now
-  const arch = `<li><a class="selw" href="#${s.id}"><span>selected work</span><span class="n"></span></a></li>`
-    + (ARCHIVE_IN_MENU && s.id === 'photography' ? '<li><a class="arch" href="#photography/archive"><span>archive · all photos</span><span class="n"></span></a></li>' : '');
+  const arch = `<li><a class="selw" href="${url(`${s.id}`)}"><span>selected work</span><span class="n"></span></a></li>`
+    + (ARCHIVE_IN_MENU && s.id === 'photography' ? '<li><a class="arch" href="photography/archive/"><span>archive · all photos</span><span class="n"></span></a></li>' : '');
   return `<div class="sec" data-sec="${s.id}">${toggle('l-' + s.id, s.name, s.projects.length, 'sbtn')}
     <div class="list" id="l-${s.id}"><div><ul class="mono">${arch}${body}</ul></div></div></div>`;
 }).join('');
@@ -581,12 +588,12 @@ const setOpen = (el, open) => { el.classList.toggle('open', open); el.querySelec
 nav.addEventListener('click', e => {
   const b = e.target.closest('.tog'); if (b) setOpen(b.parentElement, !b.parentElement.classList.contains('open'));
   const pa = e.target.closest('.psec > a');
-  if (pa && pa.hash === location.hash) { e.preventDefault(); setOpen(pa.parentElement, !pa.parentElement.classList.contains('open')); }
-  const t = e.target.closest('a.tab');  // the tab already in the address: no hashchange, so scroll back to it here
-  if (t && t.hash === location.hash) {
-    e.preventDefault();  // on a real page for Google the <base> would load the main address
-    const target = document.getElementById(t.hash.split('/')[2]);
-    if (target) { setGoTo(target); target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth'}); setActiveTab(t.hash, false); }
+  if (pa && routeOf(pa) === routeOf()) { e.preventDefault(); setOpen(pa.parentElement, !pa.parentElement.classList.contains('open')); }
+  const t = e.target.closest('a.tab');  // the tab already in the address: scroll back to it here
+  if (t && routeOf(t) === routeOf()) {
+    e.preventDefault();
+    const target = document.getElementById(routeOf(t).split('/')[2]);
+    if (target) { setGoTo(target); target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth'}); setActiveTab(t.getAttribute('href'), false); }
     setMenu(false);
   }
 });
@@ -615,7 +622,7 @@ const toTop = n => n >= 15 ? '<button class="totop" type="button">↑ back to to
 const pnav = (sec, p) => {
   const i = sec.projects.indexOf(p), prev = sec.projects[i - 1], next = sec.projects[i + 1];
   if (!prev && !next) return '';
-  return `<nav class="pnav" aria-label="More in ${sec.name}">${prev ? `<a class="prev" href="#${sec.id}/${prev.id}"><small>← previous</small><span>${prev.name}</span></a>` : ''}${next ? `<a class="next" href="#${sec.id}/${next.id}"><small>next →</small><span>${next.name}</span></a>` : ''}</nav>`;
+  return `<nav class="pnav" aria-label="More in ${sec.name}">${prev ? `<a class="prev" href="${url(`${sec.id}/${prev.id}`)}"><small>← previous</small><span>${prev.name}</span></a>` : ''}${next ? `<a class="next" href="${url(`${sec.id}/${next.id}`)}"><small>next →</small><span>${next.name}</span></a>` : ''}</nav>`;
 };
 // each figure spans as many 1px rows as it is tall (+ the gap); re-run whenever a photo loads or the column width changes
 // a deep link (#design/personal/c-02) is re-scrolled as the photos above it get their height, until the visitor scrolls themselves
@@ -778,7 +785,7 @@ const sectionList = sec => {
 const fill = (g, list, max) => {
   const caps = !g.matches('.poster'), cnt = g.previousElementSibling?.querySelector('.cnt');
   if (cnt) cnt.textContent = `· ${list.length} ${caps ? 'photo' : 'poster'}${list.length === 1 ? '' : 's'}`;  // Selected work, here and on the home page, numbers its photos and gives their settings, like a project page
-  g.innerHTML = list.slice(0, max).map((p, i) => `<figure data-zoom data-cam="${p.cam}" data-from-href="#${p.href}" data-from-label="${p.label}"${p.mat ? ' data-mat' : ''}${pix(p.full)} tabindex="0" role="button" aria-label="Enlarge ${p.alt}"><img src="${p.thumb}" data-full="${p.full}" onerror="this.onerror=null;this.src=this.dataset.full"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} alt="${p.alt}" loading="lazy" decoding="async">${caps ? cap(i, p.cam) : ''}</figure>`).join('');
+  g.innerHTML = list.slice(0, max).map((p, i) => `<figure data-zoom data-cam="${p.cam}" data-from-href="${url(`${p.href}`)}" data-from-label="${p.label}"${p.mat ? ' data-mat' : ''}${pix(p.full)} tabindex="0" role="button" aria-label="Enlarge ${p.alt}"><img src="${p.thumb}" data-full="${p.full}" onerror="this.onerror=null;this.src=this.dataset.full"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} alt="${p.alt}" loading="lazy" decoding="async">${caps ? cap(i, p.cam) : ''}</figure>`).join('');
   const rows = g.dataset.group ? g.parentElement.querySelectorAll(':scope>.grid') : [g], n = g.dataset.group ? g.parentElement.querySelectorAll(':scope>.grid figure').length : list.length;  // row pages: one button after the last row
   if (max === Infinity && n >= 15 && !g.matches('.pre') && !g.parentElement.querySelector('.totop')) rows[rows.length - 1].insertAdjacentHTML('afterend', toTop(n));
   settle();
@@ -787,7 +794,7 @@ const fill = (g, list, max) => {
 const rowOf = (sec, href) => { const p = sec.projects.find(q => q.id === href.split('/')[1]) || {}; return p.group || p.id; };
 const homeRows = (sec, pre = true) => [...new Set(sec.projects.map(p => p.group || p.id))].map(g => { const ps = sec.projects.filter(p => (p.group || p.id) === g), label = ps[0].group || ps[0].name;
   const t = `<span class="vh">${esc(label)}</span><span class="scr" aria-hidden="true">${esc(label)}</span>`;  // screen readers get the plain name, never the scramble
-  return `<h3 class="grp">${pre ? `<button class="grp-b" type="button">${t}</button>` : t}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}<span class="cnt mono"></span></h3><div class="grid${pre ? ' pre' : ''} jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${pre ? '<button class="more mono" type="button" aria-expanded="false" hidden></button>' : ''}${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="#photography/boulevard"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle" data-scr>${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
+  return `<h3 class="grp">${pre ? `<button class="grp-b" type="button">${t}</button>` : t}${ps[0].group ? `<span class="n mono">${ps.length}</span>` : ''}<span class="cnt mono"></span></h3><div class="grid${pre ? ' pre' : ''} jrows${ps.every(q => q.poster) ? ' poster' : ''}" data-group="${esc(g)}"></div>${pre ? '<button class="more mono" type="button" aria-expanded="false" hidden></button>' : ''}${ps.some(p => p.boulevard) ? `<a class="lbv-feat" href="photography/boulevard/"><div><span class="k mono" data-site="lbvKicker">${esc(SITE.lbvKicker)}</span><h4 data-site="lbvTitle" data-scr>${esc(SITE.lbvTitle)}</h4><p class="meta-line mono" data-site="lbvMeta">${esc(SITE.lbvMeta)}</p><span class="cta mono" data-site="lbvCta">${esc(SITE.lbvCta)}</span></div><div class="prints" aria-hidden="true"><img src="assets/archive/t/lbv-movement-mov-25-9206.jpg" alt=""><img src="assets/archive/t/lbv-band-frame-03.jpg" alt=""><img src="assets/archive/t/lbv-faces-fac-25-9304.jpg" alt=""></div></a>` : ''}`; }).join('');
 const preview = (g, sid, max = Infinity, grp) => { const sec = WORK.find(x => x.id === sid), only = l => l.filter(p => !grp || rowOf(sec, p.href) === grp);
   return sid === 'photography'
     ? archive().then(m => m.load()).then(d => g.isConnected && fill(g, only(picks(d)), max)).catch(() => {})  // isConnected: still on that page
@@ -826,13 +833,13 @@ const syncSpy = () => {
   }
   const cats = [...view.querySelectorAll('.cat[id]')];
   if (!cats.length || goTo) return;
-  const parts = location.hash.slice(1).split('?')[0].split('/');
+  const parts = routeOf().split('?')[0].split('/');
   if (parts.length < 2) return;
   const base = `${parts[0]}/${parts[1]}`;
   const atBottom = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
   const at = atBottom ? cats[cats.length - 1]
     : (cats.filter(x => x.getBoundingClientRect().top < innerHeight * .45).pop() || cats[0]);
-  setActiveTab(`#${base}/${at.id}`, true);
+  setActiveTab(url(`${base}/${at.id}`), true);
 };
 let spyRaf = 0;
 addEventListener('scroll', () => {
@@ -899,23 +906,25 @@ const metaStrip = cells => {
 const projectIndex = (entries, heading, note = '', siteH = '', siteN = '') => `<div class="pindex"><div class="pindex-head"><h3><span${siteH ? ` data-site="${siteH}"` : ''}>${esc(heading)}</span><span class="n mono">${entries.length}</span></h3>${note ? `<span class="pi-note mono"${siteN ? ` data-site="${siteN}"` : ''}>${esc(note)}</span>` : ''}</div><div class="pindex-cols mono" aria-hidden="true"><span>no</span><span>project</span><span>group</span><span>place</span><span>date</span><span>count</span><span></span></div><ul class="pindex-list">${entries.map(([sec, p], i) => {
   const m = parseMeta(sec, p);
   const sub = [m.group, m.date].filter(Boolean).join(' · ');
-  return `<li><a class="pindex-row" href="#${sec.id}/${p.id}" data-preview="${esc(m.previewImg)}"${p.poster ? ' data-poster="1"' : ''}><span class="pi-no mono">${String(i + 1).padStart(2, '0')}</span><span class="pi-name">${esc(p.name)}${p.boulevard ? '<span class="ex mono">exhibition</span>' : ''}${sub ? `<small class="pi-sub mono">${esc(sub)}</small>` : ''}</span><span class="pi-grp mono">${esc(m.group)}</span><span class="pi-place mono">${esc(m.place || '—')}</span><span class="pi-date mono">${esc(m.date || '—')}</span><span class="pi-cnt mono">${esc(m.count)}</span><span class="pi-go" aria-hidden="true">↘</span></a></li>`;
+  return `<li><a class="pindex-row" href="${url(`${sec.id}/${p.id}`)}" data-preview="${esc(m.previewImg)}"${p.poster ? ' data-poster="1"' : ''}><span class="pi-no mono">${String(i + 1).padStart(2, '0')}</span><span class="pi-name">${esc(p.name)}${p.boulevard ? '<span class="ex mono">exhibition</span>' : ''}${sub ? `<small class="pi-sub mono">${esc(sub)}</small>` : ''}</span><span class="pi-grp mono">${esc(m.group)}</span><span class="pi-place mono">${esc(m.place || '—')}</span><span class="pi-date mono">${esc(m.date || '—')}</span><span class="pi-cnt mono">${esc(m.count)}</span><span class="pi-go" aria-hidden="true">↘</span></a></li>`;
 }).join('')}</ul></div>`;
 
 const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi', 'augmented-cube': 'rooftop-sessions/augmented-cube', 'disco-atlas': 'rooftop-sessions/disco-atlas', 'nanofunk': 'rooftop-sessions/nanofunk', 'megaran-nanofunk': 'rooftop-sessions/mega-ran-nanofunk', 'jazz': 'concerts/jazz', 'ayoub-hattab': 'concerts/ayoub-hattab', 'jamila': 'concerts/jamila-the-other-heroes', 'noches': 'concerts/noches-de-ramad-n', 'hellboy-mehdi': 'clubs/mehdi-ainak-hellboy', 'summer-sessions': 'clubs/summer-sessions'};  // pages that became series: old links still land on them
-const setTitle = t => { if (!document.querySelector('base')) document.title = t; };  // a real page for Google (scripts/static_pages.mjs) keeps its own title
+const WHO = 'Mohamed Ghoujlami (SKIMART)', setTitle = t => document.title = t;  // the same titles as the real pages (scripts/static_pages.mjs)
 function render(){
   nextIn = 0;  // a new page does not wait behind the last page's reveal queue
   document.getElementById('pindex-prev')?.classList.remove('on');
-  const [path, query = ''] = location.hash.slice(1).split('?'), [sid, pid, room] = path.split('/');
+  const old = location.hash.slice(1), s0 = old.split(/[/?]/)[0];
+  if (s0 === 'about' || WORK.some(x => x.id === s0)) history.replaceState(null, '', url(old));  // an old #route (Instagram, posters, QR codes)
+  const [path, query = ''] = routeOf().split('?'), [sid, pid, room] = path.split('/');
   const sec = WORK.find(s => s.id === sid), p = sec && sec.projects.find(x => x.id === pid);
-  if (sid === 'photography' && !p && MOVED[pid]) return location.replace('#photography/' + MOVED[pid]);  // a new page with that id wins
+  if (sid === 'photography' && !p && MOVED[pid]) { history.replaceState(null, '', url('photography/' + MOVED[pid])); return render(); }  // a new page with that id wins
   if (p && p.cats && !p.boulevard && shown && shown.split('/').slice(0, 2).join('/') === `${sid}/${pid}` && view.querySelector('.proj')) {
-    const ps = nav.querySelector(`a[href="#${sid}/${pid}"]`)?.closest('.psec'); if (ps) setOpen(ps, true);
+    const ps = nav.querySelector(`a[href="${url(`${sid}/${pid}`)}"]`)?.closest('.psec'); if (ps) setOpen(ps, true);
     const target = room ? document.getElementById(room) : null;
     setGoTo(target);
     target ? target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth'}) : scrollTo({top: 0, behavior: reducedMotion() ? 'auto' : 'smooth'});
-    setActiveTab(`#${sid}/${pid}/${target ? room : tabId(p.cats[0].name)}`, true);
+    setActiveTab(url(`${sid}/${pid}/${target ? room : tabId(p.cats[0].name)}`), true);
     shown = [sid, pid, room].join('/');
     setMenu(false);
     return;
@@ -925,8 +934,8 @@ function render(){
   spyAt = null; spyTab = null; clearTimeout(sideScrollTimer);
   nav.querySelectorAll('.psec.open').forEach(el => setOpen(el, false));
   if (sid === 'about') {
-    setTitle(`${SITE.aboutHeading} — ${SITE.brand}`);
-    document.querySelectorAll('aside a[href="#about"]').forEach(a => a.setAttribute('aria-current', 'page'));
+    setTitle(`${SITE.aboutHeading} · ${WHO}`);
+    document.querySelectorAll('aside a[href="about/"]').forEach(a => a.setAttribute('aria-current', 'page'));
     view.innerHTML = `<section class="proj about"><h2 data-site="aboutHeading">${esc(SITE.aboutHeading)}</h2><p class="info" data-site="aboutInfo">${esc(SITE.aboutInfo)}</p>
       <div class="photo" data-zoom tabindex="0" role="button" aria-label="Enlarge photo"><img src="${F('soualem-0002-2')}" alt="Wheat field at dusk in Soualem, a clump of trees on the horizon under a blue sky and a low bank of cloud" fetchpriority="high" decoding="async"></div>
       <p class="big" data-site="aboutBig">${esc(SITE.aboutBig).replace(/\n/g, '<br>')}</p>
@@ -939,14 +948,14 @@ function render(){
       <dt data-site="aboutContactLabel">${esc(SITE.aboutContactLabel)}</dt><dd><a href="mailto:${esc(SITE.aboutEmail)}" data-site="aboutEmail">${esc(SITE.aboutEmail)}</a><button class="copy" type="button" data-copy="${esc(SITE.aboutEmail)}">copy</button><br><a href="${esc(SITE.aboutInstagramUrl)}" data-site="aboutInstagramLabel">${esc(SITE.aboutInstagramLabel)}</a></dd></dl></section>`;
     setMenu(false);
   } else if (sid === 'photography' && pid === 'archive') {
-    setTitle('Archive — SKIMART');
+    setTitle(`Archive — Photography · ${WHO}`);
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false)); openSec(sid);
     nav.querySelector('.arch')?.setAttribute('aria-current', 'page');
     if (!view.querySelector('.archive')) view.innerHTML = '<section class="proj archive"><h2>Archive</h2></section>';
     archive().then(m => m.showArchive(view, query, WORK, settle, VT, tabId));
     setMenu(false);
   } else if (sec && !pid) {
-    setTitle(`${sec.name} — SKIMART`);
+    setTitle(`${sec.name} · ${WHO}`);
     // a whole section: photography's selection, or every design / workshop image; the home page shows the first few
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false)); openSec(sid);
     nav.querySelector(`[data-sec="${sid}"] .selw`).setAttribute('aria-current', 'page');
@@ -963,18 +972,18 @@ function render(){
     setTitle(`${SITE.brand} — ${SITE.tagline}`);
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), SITE.indexTitle, SITE.indexSub, 'indexTitle', 'indexSub');
     view.innerHTML = `<section class="home"><h1 class="vh">${esc(SITE.brand)} · ${esc(SITE.tagline)}</h1>
-      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName" data-scr>${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="#about" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
-      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="#${x.id}" data-scr>${x.name}</a></h2><a class="all" href="#${x.id}">see all →</a></div>${homeRows(x)}</section>`).join('')}${allIdx}</section>`;
+      <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName" data-scr>${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="about/" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
+      ${WORK.map(x => `<section class="sel" data-for="${x.id}" aria-labelledby="sel-${x.id}"><div class="sel-head"><h2 id="sel-${x.id}"><a href="${url(`${x.id}`)}" data-scr>${x.name}</a></h2><a class="all" href="${url(`${x.id}`)}">see all →</a></div>${homeRows(x)}</section>`).join('')}${allIdx}</section>`;
     view.querySelectorAll('.sel .grid').forEach(g => preview(g, g.closest('.sel').dataset.for, Infinity, g.dataset.group));
     if (sid) openSec(sid);
     setMenu(false);
   } else {
-    setTitle(`${p.name} — SKIMART`);
+    setTitle(`${p.name} — ${sec.name} · ${WHO}`);
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false));  // only the open project's section and group stay unfolded
     openSec(sid);
-    const cur = nav.querySelector(`a[href="#${sid}/${pid}"]`); cur.setAttribute('aria-current', 'page');
-    if (p.cats) setActiveTab(`#${sid}/${pid}/${room || tabId(p.cats[0].name)}`, false);
-    else if (room) setActiveTab(`#${sid}/${pid}/${room}`, false);
+    const cur = nav.querySelector(`a[href="${url(`${sid}/${pid}`)}"]`); cur.setAttribute('aria-current', 'page');
+    if (p.cats) setActiveTab(url(`${sid}/${pid}/${room || tabId(p.cats[0].name)}`), false);
+    else if (room) setActiveTab(url(`${sid}/${pid}/${room}`), false);
     const g = cur.closest('.gsec'); if (g && g.querySelector(':scope>.tog')) setOpen(g, true);
     const ps = cur.closest('.psec'); if (ps) setOpen(ps, true);
     sideScrollTimer = setTimeout(() => revealInSide(nav.querySelector('a.tab[aria-current]') || cur), 320);
@@ -1015,11 +1024,11 @@ function render(){
 view.addEventListener('load', e => {
   if (e.target.tagName !== 'IFRAME') return;
   let froot; try { froot = e.target.contentDocument.documentElement; } catch (err) { return; }  // file:// blocks frame access
-  const dir = new URL('.', e.target.contentWindow.location.href).href, base = new URL(LBV, location.href).href;
+  const dir = new URL('.', e.target.contentWindow.location.href).href, base = new URL(LBV, document.baseURI).href;  // the site root, not the address
   if (dir.startsWith(base)) {
     const r = dir.slice(base.length).replace(/\/$/, '');
-    history.replaceState(null, '', '#photography/boulevard' + (r ? '/' + r : ''));
-    setActiveTab(r ? '#photography/boulevard/' + r : null, true);
+    history.replaceState(null, '', url('photography/boulevard' + (r ? '/' + r : '')));
+    setActiveTab(r ? url('photography/boulevard/' + r) : null, true);
   }
   const sync = () => { const t = froot.dataset.theme || 'dark'; document.body.dataset.lbv = t; root.dataset.theme = t; themeLabel(); };
   sync(); new MutationObserver(sync).observe(froot, {attributes: true, attributeFilter: ['data-theme']});
@@ -1118,7 +1127,18 @@ function applySite(){
   });
 }
 applySite();
-addEventListener('hashchange', () => { foldIfOpen(); render(); }); render();  // a new page: the open glass panel steps aside (the exhibition iframe can't report clicks); a reload keeps it
+const go = () => { foldIfOpen(); render(); };  // a new page: the open glass panel steps aside (the exhibition iframe can't report clicks); a reload keeps it
+addEventListener('popstate', go);  // back / forward, or a # typed in the address
+document.addEventListener('click', e => {  // a link to a page of this site: new address, no reload
+  const a = e.target.closest('a[href]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) return;
+  const u = new URL(a.href), rest = u.pathname.slice(ROOT_PATH.length);
+  if (u.origin !== location.origin || !u.pathname.startsWith(ROOT_PATH) || /^(assets|tools|data)\//.test(rest) || /\.[a-z0-9]+$/i.test(rest)) return;  // a file or another page
+  e.preventDefault();
+  if (/[?&]edit=1/.test(location.search) && !u.search) u.search = 'edit=1';  // click-to-edit stays on
+  if (u.href !== location.href) { history.pushState(null, '', u.href); go(); }
+});
+render();
 </script>
 </body>
 </html>

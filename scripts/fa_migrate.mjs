@@ -41,7 +41,7 @@ const series = ROOMS.map(([dir, id, title]) => {
       artistIds: BANDS.filter(b => cap.includes(b)).map(slugify)}, decode(alt)));
     photoIds.push(pid);
   }
-  return {id, title, href: `#photography/boulevard/${dir}`, photoIds};
+  return {id, title, href: `photography/boulevard/#${dir}`, photoIds};
 });
 
 const read = (f, empty) => existsSync(join(DATA, f)) ? JSON.parse(readFileSync(join(DATA, f), 'utf8')) : empty;

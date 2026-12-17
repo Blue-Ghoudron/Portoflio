@@ -9,8 +9,8 @@ Photographer and visual artist based in Casablanca, Morocco — available across
 ## Key pages
 - Homepage: https://blue-ghoudron.github.io/Portoflio/
 - L'Boulevard Exhibition (Metal Day 2025–2026, 3 rooms — Movement, Connection, Faces and Eyes): https://blue-ghoudron.github.io/Portoflio/assets/boulevard/
-- Photo Archive: https://blue-ghoudron.github.io/Portoflio/#photography/archive
-- About & Bookings: https://blue-ghoudron.github.io/Portoflio/#about
+- Photo Archive: https://blue-ghoudron.github.io/Portoflio/photography/archive/
+- About & Bookings: https://blue-ghoudron.github.io/Portoflio/about/
 
 ## Selected
 - L'Boulevard Festival — Metal Day, Casablanca, 2025–2026
