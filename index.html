@@ -504,6 +504,7 @@ const F = f => 'assets/home/' + f + '.jpg';
 // 'photography/archive?genre=x' at photography/archive/?genre=x; addresses are relative to the <base>, the site root (frozen at load)
 const ROOT_PATH = new URL('./', document.baseURI).pathname;
 const url = r => { const [path, q] = r.split('?'), [s, p, t] = path.split('/'); return ((s ? s + '/' : '') + (p ? p + '/' : '') + (q ? '?' + q : '') + (t ? '#' + t : '')) || './'; };
+const keepEdit = u => /[?&]edit=1/.test(location.search) ? u.replace(/(\?[^#]*)?(?=#|$)/, q => (q ? q + '&' : '?') + 'edit=1') : u;  // click-to-edit stays on
 const routeOf = (l = location) => {  // a link or the address -> its route ('?edit=1' is not part of it)
   const path = l.pathname.slice(ROOT_PATH.length).replace(/(^|\/)index\.html$/, '').replace(/\/$/, ''), t = decodeURIComponent(l.hash.slice(1));
   return path + (t ? '/' + t : '') + (path === 'photography/archive' ? l.search : '');
@@ -914,10 +915,10 @@ function render(){
   nextIn = 0;  // a new page does not wait behind the last page's reveal queue
   document.getElementById('pindex-prev')?.classList.remove('on');
   const old = location.hash.slice(1), s0 = old.split(/[/?]/)[0];
-  if (s0 === 'about' || WORK.some(x => x.id === s0)) history.replaceState(null, '', url(old));  // an old #route (Instagram, posters, QR codes)
+  if (s0 === 'about' || WORK.some(x => x.id === s0)) history.replaceState(null, '', keepEdit(url(old)));  // an old #route (Instagram, posters, QR codes)
   const [path, query = ''] = routeOf().split('?'), [sid, pid, room] = path.split('/');
   const sec = WORK.find(s => s.id === sid), p = sec && sec.projects.find(x => x.id === pid);
-  if (sid === 'photography' && !p && MOVED[pid]) { history.replaceState(null, '', url('photography/' + MOVED[pid])); return render(); }  // a new page with that id wins
+  if (sid === 'photography' && !p && MOVED[pid]) { history.replaceState(null, '', keepEdit(url('photography/' + MOVED[pid]))); return render(); }  // a new page with that id wins
   if (p && p.cats && !p.boulevard && shown && shown.split('/').slice(0, 2).join('/') === `${sid}/${pid}` && view.querySelector('.proj')) {
     const ps = nav.querySelector(`a[href="${url(`${sid}/${pid}`)}"]`)?.closest('.psec'); if (ps) setOpen(ps, true);
     const target = room ? document.getElementById(room) : null;
@@ -1026,7 +1027,7 @@ view.addEventListener('load', e => {
   const dir = new URL('.', e.target.contentWindow.location.href).href, base = new URL(LBV, document.baseURI).href;  // the site root, not the address
   if (dir.startsWith(base)) {
     const r = dir.slice(base.length).replace(/\/$/, '');
-    history.replaceState(null, '', url('photography/boulevard' + (r ? '/' + r : '')));
+    history.replaceState(null, '', keepEdit(url('photography/boulevard' + (r ? '/' + r : ''))));
     setActiveTab(r ? url('photography/boulevard/' + r) : null, true);
   }
   const sync = () => { const t = froot.dataset.theme || 'dark'; document.body.dataset.lbv = t; root.dataset.theme = t; themeLabel(); };
@@ -1134,7 +1135,7 @@ document.addEventListener('click', e => {  // a link to a page of this site: new
   const u = new URL(a.href), rest = u.pathname.slice(ROOT_PATH.length);
   if (u.origin !== location.origin || !u.pathname.startsWith(ROOT_PATH) || /^(assets|tools|data)\//.test(rest) || /\.[a-z0-9]+$/i.test(rest)) return;  // a file or another page
   e.preventDefault();
-  if (/[?&]edit=1/.test(location.search) && !u.search) u.search = 'edit=1';  // click-to-edit stays on
+  if (/[?&]edit=1/.test(location.search) && !/[?&]edit=1/.test(u.search)) u.search += (u.search ? '&' : '') + 'edit=1';  // click-to-edit stays on
   if (u.href !== location.href) { history.pushState(null, '', u.href); go(); }
 });
 render();

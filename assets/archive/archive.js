@@ -31,7 +31,7 @@ function origins(d, work, tabId){
 export async function showArchive(v, query, work, after, layout = '', tabId){
   view = v; settle = after || settle; tools = layout;
   const d = await load();
-  if (!location.pathname.endsWith('/photography/archive/')) return;  // the visitor left while the data was loading
+  if (!location.pathname.replace(/index\.html$/, '').endsWith('/photography/archive/')) return;  // the visitor left while the data was loading
   from ||= origins(d, work, tabId);
   state = parseQuery(query, d);
   draw(d);

@@ -204,8 +204,8 @@ function wireSidebarWork() {
       const gSpan = gEl.querySelector(':scope > button.gbtn > span');
       const gLbl = gSpan && wrapFirstText(gSpan);
       if (!gLbl) return;
-      const firstHref = gEl.querySelector('a[href^="#"]')?.getAttribute('href') || '';
-      const pid = firstHref.split('/')[1] || '';
+      const firstHref = gEl.querySelector('a[href]')?.getAttribute('href') || '';
+      const pid = firstHref.split(/[/#]/)[1] || '';
       const origGroup = secData?.projects.find(p => p.id === pid)?.group || gLbl.textContent.trim();
       makeEditable(gLbl, 'group-name', gLbl.textContent.trim(), val => {
         const key = `${sid}|${origGroup}`;
@@ -215,9 +215,9 @@ function wireSidebarWork() {
       });
     });
 
-    secEl.querySelectorAll('a[href^="#"] .nm').forEach(nmEl => {
+    secEl.querySelectorAll('a[href] .nm').forEach(nmEl => {
       const a = nmEl.closest('a');
-      const parts = (a?.getAttribute('href') || '').slice(1).split('/');
+      const parts = (a?.getAttribute('href') || '').split(/[/#]/).filter(Boolean);  // clean address: section/project/[#tab]
       const pid = parts[1];
       if (!pid || parts[2] || pid === 'archive') return;
       const lbl = wrapFirstText(nmEl);
