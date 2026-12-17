@@ -1,7 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Real pages only: #photography etc. live inside index.html, Google ignores what follows # -->
+<!-- Made by scripts/static_pages.mjs: do not edit, rerun the script. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://blue-ghoudron.github.io/Portoflio/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/about/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/gnawa/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/rooftop-sessions/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/concerts/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/clubs/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/casablanca/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/soualem/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/photography/foton-opening/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/design/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/design/aac/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/design/personal/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/design/music/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/design/fan/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/workshops/</loc></url>
+  <url><loc>https://blue-ghoudron.github.io/Portoflio/workshops/poster-making/</loc></url>
   <url><loc>https://blue-ghoudron.github.io/Portoflio/assets/boulevard/</loc></url>
   <url><loc>https://blue-ghoudron.github.io/Portoflio/assets/boulevard/Movement/</loc></url>
   <url><loc>https://blue-ghoudron.github.io/Portoflio/assets/boulevard/Band/</loc></url>
