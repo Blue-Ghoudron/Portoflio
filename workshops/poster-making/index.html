@@ -581,9 +581,10 @@ const setOpen = (el, open) => { el.classList.toggle('open', open); el.querySelec
 nav.addEventListener('click', e => {
   const b = e.target.closest('.tog'); if (b) setOpen(b.parentElement, !b.parentElement.classList.contains('open'));
   const pa = e.target.closest('.psec > a');
-  if (pa && pa.hash === location.hash) setOpen(pa.parentElement, !pa.parentElement.classList.contains('open'));
+  if (pa && pa.hash === location.hash) { e.preventDefault(); setOpen(pa.parentElement, !pa.parentElement.classList.contains('open')); }
   const t = e.target.closest('a.tab');  // the tab already in the address: no hashchange, so scroll back to it here
   if (t && t.hash === location.hash) {
+    e.preventDefault();  // on a real page for Google the <base> would load the main address
     const target = document.getElementById(t.hash.split('/')[2]);
     if (target) { setGoTo(target); target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth'}); setActiveTab(t.hash, false); }
     setMenu(false);
@@ -902,6 +903,7 @@ const projectIndex = (entries, heading, note = '', siteH = '', siteN = '') => `<
 }).join('')}</ul></div>`;
 
 const MOVED = {'majid-bekkas': 'gnawa/majid-bekkas', 'mkan-sansi': 'gnawa/mkan-sansi', 'augmented-cube': 'rooftop-sessions/augmented-cube', 'disco-atlas': 'rooftop-sessions/disco-atlas', 'nanofunk': 'rooftop-sessions/nanofunk', 'megaran-nanofunk': 'rooftop-sessions/mega-ran-nanofunk', 'jazz': 'concerts/jazz', 'ayoub-hattab': 'concerts/ayoub-hattab', 'jamila': 'concerts/jamila-the-other-heroes', 'noches': 'concerts/noches-de-ramad-n', 'hellboy-mehdi': 'clubs/mehdi-ainak-hellboy', 'summer-sessions': 'clubs/summer-sessions'};  // pages that became series: old links still land on them
+const setTitle = t => { if (!document.querySelector('base')) document.title = t; };  // a real page for Google (scripts/static_pages.mjs) keeps its own title
 function render(){
   nextIn = 0;  // a new page does not wait behind the last page's reveal queue
   document.getElementById('pindex-prev')?.classList.remove('on');
@@ -923,7 +925,7 @@ function render(){
   spyAt = null; spyTab = null; clearTimeout(sideScrollTimer);
   nav.querySelectorAll('.psec.open').forEach(el => setOpen(el, false));
   if (sid === 'about') {
-    document.title = `${SITE.aboutHeading} — ${SITE.brand}`;
+    setTitle(`${SITE.aboutHeading} — ${SITE.brand}`);
     document.querySelectorAll('aside a[href="#about"]').forEach(a => a.setAttribute('aria-current', 'page'));
     view.innerHTML = `<section class="proj about"><h2 data-site="aboutHeading">${esc(SITE.aboutHeading)}</h2><p class="info" data-site="aboutInfo">${esc(SITE.aboutInfo)}</p>
       <div class="photo" data-zoom tabindex="0" role="button" aria-label="Enlarge photo"><img src="${F('soualem-0002-2')}" alt="Wheat field at dusk in Soualem, a clump of trees on the horizon under a blue sky and a low bank of cloud" fetchpriority="high" decoding="async"></div>
@@ -937,14 +939,14 @@ function render(){
       <dt data-site="aboutContactLabel">${esc(SITE.aboutContactLabel)}</dt><dd><a href="mailto:${esc(SITE.aboutEmail)}" data-site="aboutEmail">${esc(SITE.aboutEmail)}</a><button class="copy" type="button" data-copy="${esc(SITE.aboutEmail)}">copy</button><br><a href="${esc(SITE.aboutInstagramUrl)}" data-site="aboutInstagramLabel">${esc(SITE.aboutInstagramLabel)}</a></dd></dl></section>`;
     setMenu(false);
   } else if (sid === 'photography' && pid === 'archive') {
-    document.title = 'Archive — SKIMART';
+    setTitle('Archive — SKIMART');
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false)); openSec(sid);
     nav.querySelector('.arch')?.setAttribute('aria-current', 'page');
     if (!view.querySelector('.archive')) view.innerHTML = '<section class="proj archive"><h2>Archive</h2></section>';
     archive().then(m => m.showArchive(view, query, WORK, settle, VT, tabId));
     setMenu(false);
   } else if (sec && !pid) {
-    document.title = `${sec.name} — SKIMART`;
+    setTitle(`${sec.name} — SKIMART`);
     // a whole section: photography's selection, or every design / workshop image; the home page shows the first few
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false)); openSec(sid);
     nav.querySelector(`[data-sec="${sid}"] .selw`).setAttribute('aria-current', 'page');
@@ -958,7 +960,7 @@ function render(){
     view.querySelectorAll('.grid').forEach(g => preview(g, sid, Infinity, g.dataset.group));
     setMenu(false);
   } else if (!p) {
-    document.title = `${SITE.brand} — ${SITE.tagline}`;
+    setTitle(`${SITE.brand} — ${SITE.tagline}`);
     const allIdx = projectIndex(WORK.flatMap(s => s.projects.map(q => [s, q])), SITE.indexTitle, SITE.indexSub, 'indexTitle', 'indexSub');
     view.innerHTML = `<section class="home"><h1 class="vh">${esc(SITE.brand)} · ${esc(SITE.tagline)}</h1>
       <div class="intro"><figure data-zoom data-from-label="Mohamed Ghoujlami" data-cam="IMG_0092 · 20:00:33 · 1/160 s · f/2.5 · ISO 1250" tabindex="0" role="button" aria-label="Enlarge portrait"><img src="${F('me')}" alt="Mohamed Ghoujlami in a wheat field at dusk, holding a lamb" fetchpriority="high" decoding="async"></figure><p class="name" data-site="homeName" data-scr>${esc(SITE.homeName).replace(/\n/g, '<br>')}</p><p class="roles"><span data-site="homeRoles">${esc(SITE.homeRoles)}</span><small data-site="homeCity">${esc(SITE.homeCity)}</small></p><div class="foot"><p class="bio" data-site="homeBio">${esc(SITE.homeBio)}</p><a class="all" href="#about" data-site="homeAboutCta">${esc(SITE.homeAboutCta)}</a></div></div>
@@ -967,7 +969,7 @@ function render(){
     if (sid) openSec(sid);
     setMenu(false);
   } else {
-    document.title = `${p.name} — SKIMART`;
+    setTitle(`${p.name} — SKIMART`);
     nav.querySelectorAll('.open').forEach(el => setOpen(el, false));  // only the open project's section and group stay unfolded
     openSec(sid);
     const cur = nav.querySelector(`a[href="#${sid}/${pid}"]`); cur.setAttribute('aria-current', 'page');

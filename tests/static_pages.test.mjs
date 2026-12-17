@@ -2,10 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { build } from '../scripts/static_pages.mjs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build, made } from '../scripts/static_pages.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));  // any working folder
 
 test('real pages and sitemap are up to date with index.html', () => {
-  for (const [f, s] of Object.entries(build())) assert.equal(readFileSync(f, 'utf8'), s, `${f} is out of date: run node scripts/static_pages.mjs`);
+  const files = build();
+  for (const [f, s] of Object.entries(files)) assert.equal(readFileSync(join(ROOT, f), 'utf8'), s, `${f} is out of date: run node scripts/static_pages.mjs`);
+  for (const f of made()) assert.ok(f in files, `${f} is left over (project renamed or removed): run node scripts/static_pages.mjs`);
 });
 
 test('a page opens its view and points Google at itself', () => {

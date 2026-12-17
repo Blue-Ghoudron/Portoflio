@@ -4,7 +4,7 @@
 // and the first script adds the view's '#' route, so the visitor sees the normal site on that view.
 //   node scripts/static_pages.mjs            rewrites the pages + sitemap.xml (rerun after any index.html change)
 //   node scripts/static_pages.mjs --check    exit 1 if a page or the sitemap is out of date (tests/static_pages.test.mjs)
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,15 +24,17 @@ export function data(html) {
 
 export function views({site, work}) {
   const who = 'Mohamed Ghoujlami (SKIMART)', where = 'Casablanca, Morocco';
-  const kind = {photography: 'Photographs', design: 'Posters', workshops: 'Workshop photographs'};
+  const kind = {photography: 'Photographs', workshops: 'Workshop photographs'};
   const out = [{route: 'about', title: `About · ${who}`, desc: site.aboutBio}];
   for (const sec of work) {
     const ps = sec.projects.filter(p => !p.boulevard);  // L'Boulevard has its own real pages
     out.push({route: sec.id, title: `${sec.name} · ${who}`, desc: `${sec.name} by ${who}, ${where}: ${sec.projects.map(p => p.name).join(', ')}.`});
     for (const p of ps) {
-      const tabs = p.cats ? ` (${p.cats.map(c => c.name).join(', ')})` : '';
+      const info = (p.info || '').split(' · ').filter(x => x && x !== p.name).join(' · ');  // say each fact once
+      const tabs = p.cats && !p.cats.some(c => info.includes(c.name)) ? ` (${p.cats.map(c => c.name).join(', ')})` : '';
+      const head = `${p.name}${info ? ' · ' + info : ''}${tabs}`;
       out.push({route: `${sec.id}/${p.id}`, title: `${p.name} — ${sec.name} · ${who}`,
-        desc: `${p.name}${p.info ? ' · ' + p.info : ''}${tabs}. ${kind[sec.id] || sec.name} by ${who}, ${where}.`});
+        desc: `${head}. ${kind[sec.id] || sec.name} by ${who}, ${head.includes('Casablanca') ? 'Morocco' : where}.`});
     }
   }
   return out;
@@ -59,6 +61,14 @@ export function sitemap(url, vs) {
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs.join('\n')}\n</urlset>\n`;
 }
 
+// pages this script made earlier (a project renamed or removed leaves one behind): every <dir>/[<sub>/]index.html with the NOTE
+export function made(root = ROOT) {
+  const out = [], mine = f => existsSync(join(root, f)) && readFileSync(join(root, f), 'utf8').startsWith(`<!DOCTYPE html>\n${NOTE}`);
+  const dirs = d => readdirSync(join(root, d), {withFileTypes: true}).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => join(d, e.name));
+  for (const d of dirs('')) for (const x of [d, ...dirs(d)]) if (mine(join(x, 'index.html'))) out.push(join(x, 'index.html'));
+  return out;
+}
+
 export function build(root = ROOT) {
   const html = readFileSync(join(root, 'index.html'), 'utf8'), d = data(html), vs = views(d);
   const files = Object.fromEntries(vs.map(v => [join(v.route, 'index.html'), page(html, d.url, v)]));
@@ -74,6 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (check) { stale.push(f); continue; }
     mkdirSync(dirname(p), {recursive: true}); writeFileSync(p, s);
   }
+  for (const f of made()) if (!(f in files)) { if (check) stale.push(f + ' (left over)'); else { rmSync(join(ROOT, f)); try { rmdirSync(dirname(join(ROOT, f))); } catch {} } }  // the folder goes only if empty
   if (check && stale.length) { console.error('Out of date, run node scripts/static_pages.mjs:\n  ' + stale.join('\n  ')); process.exit(1); }
   console.log(check ? 'up to date' : `${Object.keys(files).length} files written`);
 }
