@@ -67,6 +67,12 @@
    "label": "L'Boulevard 2026",
    "year": 2026,
    "date": "2026-09-19"
+  },
+  {
+   "id": "fete-de-la-musique-2025",
+   "label": "Fête de la Musique · Boultek",
+   "year": 2025,
+   "date": "2025-06-25"
   }
  ],
  "artists": [
@@ -109,6 +115,14 @@
   {
    "id": "majid-bekkas",
    "label": "Majid Bekkas"
+  },
+  {
+   "id": "nabil-sansi",
+   "label": "Nabil Sansi"
+  },
+  {
+   "id": "candlemusic",
+   "label": "Candlemusic"
   }
  ],
  "clients": [

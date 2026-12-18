@@ -1,5 +1,12 @@
 // alt text for each homepage photo and poster: what the picture shows (same text as data/photos.json)
 const ALTS = {
+"fete-musique-0001": "Musician in a red fez and embroidered vest playing qraqeb under palm leaves, Fête de la Musique, Technopark, Casablanca",
+"fete-musique-0002": "Nabil Sansi in sunglasses and a red-tasselled cap singing into a microphone with his guembri, palm leaves behind",
+"fete-musique-0003": "Nabil Sansi playing guembri and singing in a white tunic with a cowrie strap, Fête de la Musique, Technopark",
+"fete-musique-0004": "Older musician in a red fez and embroidered vest singing with qraqeb in hand, palm leaves behind",
+"fete-musique-0005": "Candlemusic in glasses and a white tee playing a DJ set under palm trees and a glass facade, Technopark",
+"fete-musique-0006": "Crowd in the foreground with Candlemusic at the decks behind, Fête de la Musique, Technopark, Casablanca",
+"fete-musique-0007": "Candlemusic in red-tinted glasses and an embroidered denim jacket standing before the crowd, Technopark",
 "augmented-cube-9433": "DJ with curly hair looks down at a Pioneer controller, hand on a knob, at the Augmented Cube rooftop session, Casablanca",
 "augmented-cube-9452": "DJ with curly hair and headphones behind a mixer against a pink wall at the Augmented Cube rooftop session, Casablanca",
 "augmented-cube-9453": "DJ with headphones looking down behind a Pioneer mixer at the Augmented Cube rooftop session, Casablanca",
