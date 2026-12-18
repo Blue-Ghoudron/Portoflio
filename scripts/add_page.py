@@ -159,6 +159,8 @@ def main():
         sec = html.index(f"{{id:'{a.section}'"); end = html.index('\n  ]},', sec) + 1
         grp = [m for m in re.finditer(rf"^    \{{id:'[^']+', group:{re.escape(q(group or ''))}.*$\n", html[sec:end], re.M)] if group else []
         at = sec + grp[-1].end() if grp else end
+        if grp and grp[-1].group(0).rstrip().endswith('cats:['):  # last page of the group has tabs: go past its closing line
+            at = html.index('\n    ]},\n', at - 1) + len('\n    ]},\n')
         html = html[:at] + entry + html[at:]
     gone = [i for i in old_ids if i not in ids]
     sel = re.search(r'^const SELECTED = (\{.*\});$', html, re.M)  # Selected work drops removed photos too

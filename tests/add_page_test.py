@@ -66,6 +66,14 @@ try:
     ok(f"th:'{new_th}'" in out and os.path.exists(os.path.join(site, f'assets/home/t/{new_th}.jpg')), 'new menu photo and its small copy')
     ok(not os.path.exists(os.path.join(site, f'assets/home/t/{only}.jpg')), 'old menu-only photo small copy deleted')
 
+    # a new page in a group whose last page has tabs lands after that page's tabs, not inside them
+    tabbed = [m for m in re.finditer(r"^    \{id:'[^']+', group:'([^']+)'.*$", sec, re.M)]
+    g = next(m.group(1) for m in tabbed if m.group(0).rstrip().endswith('cats:[') and m is [t for t in tabbed if t.group(1) == m.group(1)][-1])
+    r = subprocess.run([sys.executable, '-I', os.path.join(site, 'scripts/add_page.py'), exp, 'newtabtest', '--group', g, '--originals', exp], capture_output=True, text=True)
+    h2 = open(p, encoding='utf-8').read()
+    ok(r.returncode == 0 and re.search(r"^    \]\},\n    \{id:'newtabtest'", h2, re.M), f'new page after a tabbed page ({g}) lands outside its tabs: {r.stderr[-300:]}')
+    open(p, 'w', encoding='utf-8').write(h)
+
     # refused before anything is written: a poster page's id, and the same file name twice with different pictures
     poster = re.search(r"^    \{id:'([^']+)',[^\n]*\bposter:true, imgs:\[", h, re.M).group(1)
     r = subprocess.run([sys.executable, '-I', os.path.join(site, 'scripts/add_page.py'), exp, poster, '--originals', exp], capture_output=True, text=True)
