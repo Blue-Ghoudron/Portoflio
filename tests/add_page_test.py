@@ -67,11 +67,14 @@ try:
     ok(not os.path.exists(os.path.join(site, f'assets/home/t/{only}.jpg')), 'old menu-only photo small copy deleted')
 
     # a new page in a group whose last page has tabs lands after that page's tabs, not inside them
-    tabbed = [m for m in re.finditer(r"^    \{id:'[^']+', group:'([^']+)'.*$", sec, re.M)]
-    g = next(m.group(1) for m in tabbed if m.group(0).rstrip().endswith('cats:[') and m is [t for t in tabbed if t.group(1) == m.group(1)][-1])
-    r = subprocess.run([sys.executable, '-I', os.path.join(site, 'scripts/add_page.py'), exp, 'newtabtest', '--group', g, '--originals', exp], capture_output=True, text=True)
-    h2 = open(p, encoding='utf-8').read()
-    ok(r.returncode == 0 and re.search(r"^    \]\},\n    \{id:'newtabtest'", h2, re.M), f'new page after a tabbed page ({g}) lands outside its tabs: {r.stderr[-300:]}')
+    # (tabs closed on their own line or inline, the page last in the section or followed by another group's page)
+    end = h.index('\n  ]},', h.index("  {id:'photography'")) + 1
+    for close in ("      {name:'A', info:'', imgs:[]},\n    ]},\n", "      {name:'A', info:'', imgs:[]}]},\n"):
+        block = "    {id:'tt1', group:'Tabtest', name:'T', info:'', cats:[\n" + close
+        for after in ('', "    {id:'tt2', group:'Other', name:'O', info:'', imgs:[]},\n"):
+            open(p, 'w', encoding='utf-8').write(h[:end] + block + after + h[end:])
+            r = subprocess.run([sys.executable, '-I', os.path.join(site, 'scripts/add_page.py'), exp, 'newtabtest', '--group', 'Tabtest', '--originals', exp], capture_output=True, text=True)
+            ok(r.returncode == 0 and block + "    {id:'newtabtest'" in open(p, encoding='utf-8').read(), f'new page lands after a tabbed page ({close.strip()[-6:]!r}, last in section: {not after}): {r.stderr[-300:]}')
     open(p, 'w', encoding='utf-8').write(h)
 
     # refused before anything is written: a poster page's id, and the same file name twice with different pictures
